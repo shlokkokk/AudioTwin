@@ -21,6 +21,7 @@ export default function SearchPage() {
   useEffect(() => {
     if (!results || results.length === 0) return;
     const syncStatuses = async () => {
+      if (document.visibilityState !== "visible") return;
       try {
         const res = await fetch("/api/connect");
         if (!res.ok) return;
@@ -44,7 +45,7 @@ export default function SearchPage() {
         // ignore transient polling error
       }
     };
-    const timer = setInterval(syncStatuses, 10_000);
+    const timer = setInterval(syncStatuses, 30_000);
     return () => clearInterval(timer);
   }, [results?.length]);
 

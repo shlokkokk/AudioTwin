@@ -99,8 +99,10 @@ export function Navbar() {
     loadAuth();
 
     const poll = setInterval(() => {
-      loadAuth();
-    }, 10_000);
+      if (document.visibilityState === "visible") {
+        loadAuth();
+      }
+    }, 30_000);
 
     try {
       const supabase = createClient();
