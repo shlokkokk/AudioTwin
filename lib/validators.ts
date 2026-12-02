@@ -19,14 +19,17 @@ export const profileSchema = z.object({
   listenTime: z
     .string()
     .trim()
-    .min(2, "Select when you usually listen")
-    .max(40, "Listening time is too long"),
+    .max(40, "Listening time is too long")
+    .optional()
+    .nullable(),
   joinYear: z.coerce
     .number()
     .int()
     .min(2006, "Spotify launched in 2006")
-    .max(APP_CONFIG.wrappedYear, `Join year cannot be after ${APP_CONFIG.wrappedYear}`),
-  joinMonth: z.coerce.number().int().min(1).max(12),
+    .max(APP_CONFIG.wrappedYear, `Join year cannot be after ${APP_CONFIG.wrappedYear}`)
+    .optional()
+    .nullable(),
+  joinMonth: z.coerce.number().int().min(1).max(12).optional().nullable(),
   cityId: z.coerce.number().int().positive("Select a city from the list"),
   topGenre: z.string().trim().max(50).optional().nullable(),
   topArtists: z

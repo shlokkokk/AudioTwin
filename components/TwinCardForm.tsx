@@ -167,7 +167,7 @@ export function TwinCardForm({
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Joined Spotify
+              Joined Spotify {mode === "onboarding" ? "(optional if unknown)" : ""}
             </label>
             <div className="grid grid-cols-2 gap-2">
               {/* Custom Month Dropdown (no native OS full-screen radio popup) */}
@@ -289,7 +289,7 @@ export function TwinCardForm({
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-xs font-medium text-[var(--text-secondary)]">
-              Usually listens
+              Usually listens {mode === "onboarding" ? "(optional)" : ""}
             </label>
             <button
               type="button"
