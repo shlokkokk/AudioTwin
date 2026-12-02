@@ -129,7 +129,9 @@ export default function SearchPage() {
       });
       if (res.ok) {
         setSavedDone(true);
-        setSavedNotice("Saved! We'll alert you if someone matching this card joins.");
+        setSavedNotice(
+          "Twin Radar saved! Check back here once in a while from this device (or sync Google in Settings to check from anywhere)—new twins are joining constantly."
+        );
       } else {
         const d = (await res.json()) as { error?: string };
         setSavedNotice(d.error || "Could not save search.");
@@ -204,8 +206,8 @@ export default function SearchPage() {
             <div className="rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6 text-center">
               <p className="text-sm text-[var(--text-secondary)]">
                 Your twin probably hasn&rsquo;t signed up yet—Wrapped just dropped. Save this
-                search so you&rsquo;re notified when they join, and post your share card so they
-                can find the site.
+                search to your Twin Radar, and check back once in a while from this device (or sync
+                Google in Settings to check from any device).
               </p>
 
               <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">

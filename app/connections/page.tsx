@@ -99,7 +99,12 @@ export default function ConnectionsPage() {
             Connections
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Contact handles unlock only after both sides accept.
+            Contact handles unlock only after both sides accept. Check back from this device once
+            in a while—or{" "}
+            <a href="/settings" className="text-[#76d7ea] underline underline-offset-2">
+              sync Google in Settings
+            </a>{" "}
+            to check from any device.
           </p>
         </div>
 
