@@ -1,0 +1,199 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Check, X, Ban, Music2 } from "lucide-react";
+
+interface ConnectionItem {
+  id: string;
+  direction: "incoming" | "outgoing";
+  status: "pending" | "accepted" | "declined" | "blocked";
+  otherProfileId: string;
+  otherUsername: string;
+  message: string;
+  sharedArtistsCount?: number | null;
+  giftedSong?: string | null;
+  contact?: { type: string; value: string } | null;
+  createdAt: string;
+}
+
+export default function ConnectionsPage() {
+  const [items, setItems] = useState<ConnectionItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/connect");
+      const data = (await res.json()) as { connections?: ConnectionItem[]; error?: string };
+      if (!res.ok) {
+        setError(data.error || "Sign in to view connections");
+      } else {
+        setItems(data.connections ?? []);
+      }
+    } catch {
+      setError("Network error loading connections");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const respond = async (id: string, action: "accepted" | "declined" | "blocked") => {
+    await fetch(`/api/connect/${id}/respond`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    await load();
+  };
+
+  const incoming = items.filter((i) => i.direction === "incoming" && i.status === "pending");
+  const accepted = items.filter((i) => i.status === "accepted");
+  const sent = items.filter((i) => i.direction === "outgoing" && i.status === "pending");
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10 sm:px-6">
+      <div>
+        <h1
+          className="text-title font-bold text-[var(--text-primary)]"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          Connections
+        </h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          Contact handles unlock only after both sides accept.
+        </p>
+      </div>
+
+      {loading && <p className="text-sm text-[var(--text-muted)]">Loading connections...</p>}
+      {error && (
+        <p className="rounded-xl border border-[var(--border-subtle)] bg-[#141815] p-4 text-sm text-[#f27d52]">
+          {error}
+        </p>
+      )}
+
+      {!loading && !error && (
+        <>
+          {/* Incoming requests */}
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Incoming ({incoming.length})
+            </h2>
+            {incoming.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">No pending requests.</p>
+            ) : (
+              incoming.map((c) => (
+                <div
+                  key={c.id}
+                  className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[#141815] p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      @{c.otherUsername}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => respond(c.id, "accepted")}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d]"
+                      >
+                        <Check className="h-3.5 w-3.5" /> Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => respond(c.id, "declined")}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#1c221d] px-3.5 text-xs text-[var(--text-secondary)]"
+                      >
+                        <X className="h-3.5 w-3.5" /> Decline
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => respond(c.id, "blocked")}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#1c221d] px-3.5 text-xs text-[#f27d52]"
+                      >
+                        <Ban className="h-3.5 w-3.5" /> Block
+                      </button>
+                    </div>
+                  </div>
+                  {(c.sharedArtistsCount != null || c.giftedSong) && (
+                    <div className="flex flex-wrap gap-2 text-xs text-[#76d7ea]">
+                      {c.sharedArtistsCount != null && (
+                        <span className="rounded-full bg-[#76d7ea]/10 px-3 py-1">
+                          Shared artists: {c.sharedArtistsCount}
+                        </span>
+                      )}
+                      {c.giftedSong && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#76d7ea]/10 px-3 py-1">
+                          <Music2 className="h-3 w-3" /> {c.giftedSong}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {c.message && (
+                    <p className="text-sm text-[var(--text-secondary)]">{c.message}</p>
+                  )}
+                </div>
+              ))
+            )}
+          </section>
+
+          {/* Accepted matches */}
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Connected ({accepted.length})
+            </h2>
+            {accepted.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">No accepted twins yet.</p>
+            ) : (
+              accepted.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#ddf279]/25 bg-[#141815] p-5"
+                >
+                  <div>
+                    <p className="font-semibold text-[var(--text-primary)]">@{c.otherUsername}</p>
+                    <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                      {c.contact
+                        ? `${c.contact.type}: ${c.contact.value}`
+                        : "They have not added a contact handle yet."}
+                    </p>
+                  </div>
+                  <a
+                    href={`/report?profile=${c.otherProfileId}`}
+                    className="text-xs text-[var(--text-muted)] hover:text-[#f27d52]"
+                  >
+                    Report
+                  </a>
+                </div>
+              ))
+            )}
+          </section>
+
+          {/* Sent requests */}
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Sent ({sent.length})
+            </h2>
+            {sent.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">No pending outgoing requests.</p>
+            ) : (
+              sent.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[#141815] px-5 py-4 text-sm"
+                >
+                  <span className="text-[var(--text-primary)]">@{c.otherUsername}</span>
+                  <span className="text-xs text-[var(--text-muted)]">Pending</span>
+                </div>
+              ))
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

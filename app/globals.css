@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Syne", "Plus Jakarta Sans", system-ui, sans-serif;
+  --bg-base: #0c0f0d;
+  --bg-surface: #141815;
+  --bg-elevated: #1c221d;
+  --bg-hover: #242b25;
+  --text-primary: #f2f4ec;
+  --text-secondary: #a1aba2;
+  --text-muted: #6f7a71;
+  --accent-citron: #ddf279;
+  --accent-cyan: #76d7ea;
+  --accent-coral: #f27d52;
+  --border-subtle: rgba(242, 244, 236, 0.08);
+  --border-focus: rgba(221, 242, 121, 0.45);
+}
+
+html {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Subtle analog film grain overlay */
+.film-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Soothing thermal ambient glow (non-intrusive) */
+.ambient-halo {
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 40%,
+    rgba(118, 215, 234, 0.07) 0%,
+    rgba(221, 242, 121, 0.05) 40%,
+    rgba(242, 125, 82, 0.03) 70%,
+    transparent 100%
+  );
+}
+
+/* Fluid typography utilities */
+.text-hero {
+  font-size: clamp(2.1rem, 5.2vw, 4.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.text-title {
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+@keyframes orb-breathe {
+  0%, 100% {
+    transform: scale(1) translate(0, 0);
+  }
+  50% {
+    transform: scale(1.04) translate(2px, -2px);
+  }
+}
+
+.animate-orb-slow {
+  animation: orb-breathe 6s ease-in-out infinite;
+}

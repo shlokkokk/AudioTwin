@@ -1,0 +1,173 @@
+"use client";
+
+import { useState } from "react";
+import { Bell, Share2 } from "lucide-react";
+import { TwinCardForm, type TwinCardValues } from "@/components/TwinCardForm";
+import { ResultCard } from "@/components/ResultCard";
+import type { ScoredMatch } from "@/lib/matching/score";
+
+export default function SearchPage() {
+  const [searching, setSearching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<ScoredMatch[] | null>(null);
+  const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  const handleSearch = async (
+    values: TwinCardValues,
+    extra?: { looseMode?: boolean }
+  ) => {
+    setError(null);
+    setSavedNotice(null);
+    setSearching(true);
+
+    const topArtists = values.topArtistsRaw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 5);
+
+    const payload = {
+      cityId: values.city?.geoname_id ?? null,
+      cityLat: values.city?.lat ?? null,
+      cityLng: values.city?.lng ?? null,
+      cityCountryCode: values.city?.country_code ?? null,
+      age: values.age ? Number(values.age) : null,
+      zodiac: values.zodiac || null,
+      listenTime: values.listenTime || null,
+      joinYear: values.joinYear ? Number(values.joinYear) : null,
+      joinMonth: values.joinMonth ? Number(values.joinMonth) : null,
+      topGenre: values.topGenre || null,
+      topArtists,
+      looseMode: Boolean(extra?.looseMode),
+    };
+
+    try {
+      const res = await fetch("/api/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { results?: ScoredMatch[]; error?: string };
+      if (!res.ok) {
+        if (res.status === 401) {
+          setError("Sign in and add your own card first so twins can match back with you.");
+        } else {
+          setError(data.error || "Search failed");
+        }
+        return;
+      }
+      setLastPayload(payload);
+      setResults(data.results ?? []);
+    } catch {
+      setError("Network error while searching.");
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleSaveSearch = async () => {
+    if (!lastPayload) return;
+    setSavedNotice(null);
+    try {
+      const res = await fetch("/api/saved-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ criteria: lastPayload }),
+      });
+      if (res.ok) {
+        setSavedNotice("Saved! We'll alert you if someone matching this card joins.");
+      } else {
+        const d = (await res.json()) as { error?: string };
+        setSavedNotice(d.error || "Could not save search.");
+      }
+    } catch {
+      setSavedNotice("Network error while saving search.");
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
+      <div className="mb-8 space-y-2">
+        <h1
+          className="text-title font-bold text-[var(--text-primary)]"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          Search for your Audio Twin
+        </h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Enter at least 3 fields from your twin&rsquo;s card, including their city or join date.
+        </p>
+      </div>
+
+      <TwinCardForm
+        mode="search"
+        onSubmit={handleSearch}
+        submitLabel="Search for my twin"
+        isSubmitting={searching}
+        error={error}
+      />
+
+      {results !== null && (
+        <section className="mt-10 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+              {results.length > 0
+                ? `${results.length} potential match${results.length === 1 ? "" : "es"}`
+                : "No matches yet"}
+            </h2>
+            <a
+              href="/api/og"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#ddf279] hover:underline"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Get share card
+            </a>
+          </div>
+
+          {results.length > 0 ? (
+            <div className="space-y-3">
+              {results.map((match) => (
+                <ResultCard key={match.id} match={match} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6 text-center">
+              <p className="text-sm text-[var(--text-secondary)]">
+                Your twin probably hasn&rsquo;t signed up yet—Wrapped just dropped. Save this
+                search so you&rsquo;re notified when they join, and post your share card so they
+                can find the site.
+              </p>
+
+              <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={handleSaveSearch}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#ddf279] px-5 text-xs font-semibold text-[#0c0f0d]"
+                >
+                  <Bell className="h-3.5 w-3.5" />
+                  Notify me when someone matches
+                </button>
+                <a
+                  href="/api/og"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[#1c221d] px-5 text-xs font-medium text-[var(--text-primary)]"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Download IG / X share card
+                </a>
+              </div>
+
+              {savedNotice && (
+                <p className="mt-3 text-xs text-[#76d7ea]">{savedNotice}</p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
