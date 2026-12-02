@@ -18,6 +18,7 @@ export default function OnboardingPage() {
   const [formKey, setFormKey] = useState("new");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -99,7 +100,13 @@ export default function OnboardingPage() {
 
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error || "Could not save profile");
+        if (res.status === 401) {
+          setNeedsLogin(true);
+          setError("You need to log in first before saving your card.");
+        } else {
+          setNeedsLogin(false);
+          setError(data.error || "Could not save profile");
+        }
         return;
       }
 
@@ -139,6 +146,7 @@ export default function OnboardingPage() {
         submitLabel={formKey === "new" ? "Save my card & start searching" : "Update my card"}
         isSubmitting={submitting}
         error={error}
+        errorLink={needsLogin ? { href: "/login", label: "Tap here to log in →" } : null}
       >
         <div className="space-y-5 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-5 sm:p-6">
           <div>

@@ -9,6 +9,7 @@ import type { ScoredMatch } from "@/lib/matching/score";
 export default function SearchPage() {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
   const [results, setResults] = useState<ScoredMatch[] | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
@@ -91,12 +92,15 @@ export default function SearchPage() {
       };
       if (!res.ok) {
         if (res.status === 401) {
-          setError("Tap Continue on /login and add your own card first so twins can match back.");
+          setNeedsLogin(true);
+          setError("Log in and add your own card first so twins can match back.");
         } else {
+          setNeedsLogin(false);
           setError(data.error || "Search failed");
         }
         return;
       }
+      setNeedsLogin(false);
       setLastPayload(payload);
       setResults(data.results ?? []);
       if (typeof data.remaining === "number") setRemaining(data.remaining);
@@ -168,6 +172,7 @@ export default function SearchPage() {
         submitLabel="Search for my twin"
         isSubmitting={searching}
         error={error}
+        errorLink={needsLogin ? { href: "/login", label: "Tap here to log in →" } : null}
       />
 
       {results !== null && (

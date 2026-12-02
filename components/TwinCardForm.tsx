@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { HelpCircle, ChevronDown, ImageUp, Loader2, CheckCircle2 } from "lucide-react";
 import { APP_CONFIG, LISTEN_TIMES, MONTHS, ZODIAC_SIGNS } from "@/lib/config";
 import { parseTwinCardText } from "@/lib/ocr/parseTwinCard";
@@ -25,6 +26,7 @@ interface TwinCardFormProps {
   submitLabel: string;
   isSubmitting?: boolean;
   error?: string | null;
+  errorLink?: { href: string; label: string } | null;
   children?: React.ReactNode;
 }
 
@@ -55,6 +57,7 @@ export function TwinCardForm({
   submitLabel,
   isSubmitting = false,
   error,
+  errorLink,
   children,
 }: TwinCardFormProps) {
   const [city, setCity] = useState<CityOption | null>(initialValues?.city ?? null);
@@ -647,11 +650,22 @@ export function TwinCardForm({
 
       {children}
 
-      {error && (
-        <p className="rounded-xl border border-[#f27d52]/40 bg-[#f27d52]/10 px-4 py-3 text-sm text-[#f27d52]">
-          {error}
-        </p>
-      )}
+      {error &&
+        (errorLink ? (
+          <Link
+            href={errorLink.href}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f27d52]/50 bg-[#f27d52]/15 px-4 py-3 text-sm text-[#f27d52] transition-colors hover:bg-[#f27d52]/25"
+          >
+            <span>{error}</span>
+            <span className="rounded-full bg-[#ddf279] px-3.5 py-1 text-xs font-semibold text-[#0c0f0d]">
+              {errorLink.label}
+            </span>
+          </Link>
+        ) : (
+          <p className="rounded-xl border border-[#f27d52]/40 bg-[#f27d52]/10 px-4 py-3 text-sm text-[#f27d52]">
+            {error}
+          </p>
+        ))}
 
       <button
         type="submit"
