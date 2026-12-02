@@ -28,15 +28,27 @@ export async function POST(request: Request) {
 
     // Rate limit: max 15 searches per 24h
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { count } = await supabase
+    const { data: recentLogs, count } = await supabase
       .from("search_log")
-      .select("id", { count: "exact", head: true })
+      .select("created_at", { count: "exact" })
       .eq("user_id", user.id)
-      .gte("created_at", since);
+      .gte("created_at", since)
+      .order("created_at", { ascending: true });
 
-    if ((count ?? 0) >= APP_CONFIG.rateLimits.searchesPerDay) {
+    const used = count ?? 0;
+    const limit = APP_CONFIG.rateLimits.searchesPerDay;
+    if (used >= limit) {
+      const oldest = recentLogs?.[0]?.created_at
+        ? new Date(recentLogs[0].created_at).getTime()
+        : Date.now();
+      const retryAfterMs = Math.max(60_000, oldest + 24 * 60 * 60 * 1000 - Date.now());
+      const hours = Math.floor(retryAfterMs / 3_600_000);
+      const mins = Math.ceil((retryAfterMs % 3_600_000) / 60_000);
       return NextResponse.json(
-        { error: "Daily search limit reached (15/day). Try again tomorrow." },
+        {
+          error: `Daily search limit reached (${limit}/day). Try again in ${hours}h ${mins}m.`,
+          remaining: 0,
+        },
         { status: 429 }
       );
     }
@@ -81,7 +93,10 @@ export async function POST(request: Request) {
       result_count: results.length,
     });
 
-    return NextResponse.json({ results });
+    return NextResponse.json({
+      results,
+      remaining: Math.max(0, limit - used - 1),
+    });
   } catch {
     return NextResponse.json({ error: "Search service unavailable" }, { status: 500 });
   }

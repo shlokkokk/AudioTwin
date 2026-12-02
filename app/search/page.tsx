@@ -10,6 +10,7 @@ export default function SearchPage() {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<ScoredMatch[] | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -48,10 +49,14 @@ export default function SearchPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { results?: ScoredMatch[]; error?: string };
+      const data = (await res.json()) as {
+        results?: ScoredMatch[];
+        remaining?: number;
+        error?: string;
+      };
       if (!res.ok) {
         if (res.status === 401) {
-          setError("Sign in and add your own card first so twins can match back with you.");
+          setError("Tap Continue on /login and add your own card first so twins can match back.");
         } else {
           setError(data.error || "Search failed");
         }
@@ -59,6 +64,7 @@ export default function SearchPage() {
       }
       setLastPayload(payload);
       setResults(data.results ?? []);
+      if (typeof data.remaining === "number") setRemaining(data.remaining);
     } catch {
       setError("Network error while searching.");
     } finally {
@@ -110,12 +116,19 @@ export default function SearchPage() {
 
       {results !== null && (
         <section className="mt-10 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-              {results.length > 0
-                ? `${results.length} potential match${results.length === 1 ? "" : "es"}`
-                : "No matches yet"}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+                {results.length > 0
+                  ? `${results.length} potential match${results.length === 1 ? "" : "es"}`
+                  : "No matches yet"}
+              </h2>
+              {remaining !== null && (
+                <p className="text-xs text-[var(--text-muted)]">
+                  {remaining} searches remaining today
+                </p>
+              )}
+            </div>
             <a
               href="/api/og"
               target="_blank"

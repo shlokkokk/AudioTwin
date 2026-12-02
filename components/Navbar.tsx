@@ -55,7 +55,7 @@ export function Navbar() {
             href="/login"
             className="ml-2 rounded-full bg-[#ddf279] px-4 py-2 text-sm font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.02] active:scale-[0.98]"
           >
-            Sign in
+            Get started
           </Link>
         </nav>
 
