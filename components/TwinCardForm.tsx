@@ -261,8 +261,17 @@ export function TwinCardForm({
               you stream most.
             </p>
             <p>
-              <strong className="text-[var(--text-primary)]">City &amp; Star sign:</strong> Use the
-              city you live/stream in most and the zodiac sign matching your Spotify birth date.
+              <strong className="text-[var(--text-primary)]">Age &amp; Star sign:</strong> Spotify
+              calculates both from the Date of birth on{" "}
+              <a
+                href="https://www.spotify.com/account/profile/"
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#ddf279] underline"
+              >
+                spotify.com/account/profile
+              </a>
+              —use that exact age &amp; sign even if you entered a different birth year!
             </p>
           </div>
         )}
@@ -378,9 +387,21 @@ export function TwinCardForm({
         {/* Age + Joined Spotify */}
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Age (18+)
-            </label>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                {mode === "onboarding" ? "Age on Spotify (18+)" : "Age (18+)"}
+              </label>
+              {mode === "onboarding" && (
+                <a
+                  href="https://www.spotify.com/account/profile/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-[#76d7ea] hover:underline"
+                >
+                  Check Spotify DOB ↗
+                </a>
+              )}
+            </div>
             <input
               type="number"
               min={18}
