@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { searchSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
   try {
@@ -22,14 +23,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Complete your profile first" }, { status: 400 });
     }
 
-    const body = (await request.json()) as { criteria?: Record<string, unknown> };
-    if (!body.criteria) {
-      return NextResponse.json({ error: "Missing search criteria" }, { status: 400 });
+    const body = (await request.json()) as { criteria?: unknown };
+    const parsed = searchSchema.safeParse(body.criteria);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Invalid search criteria" },
+        { status: 400 }
+      );
+    }
+
+    // Cap saved searches per profile to prevent storage abuse
+    const { count } = await supabase
+      .from("saved_searches")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", profile.id);
+
+    if ((count ?? 0) >= 10) {
+      return NextResponse.json(
+        { error: "Maximum of 10 saved searches reached." },
+        { status: 429 }
+      );
     }
 
     const { error } = await supabase.from("saved_searches").insert({
       profile_id: profile.id,
-      criteria: body.criteria,
+      criteria: parsed.data,
       notify_email: true,
     });
 

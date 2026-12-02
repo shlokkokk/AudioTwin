@@ -2,6 +2,14 @@ import { z } from "zod";
 import { APP_CONFIG, ZODIAC_SIGNS } from "./config";
 
 const urlLikePattern = /(https?:\/\/|www\.|\.[a-z]{2,}\/)/i;
+const unsafeTextPattern = /(<|>|javascript:|data:text\/html)/i;
+
+const safeText = (max: number, label = "Field") =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} must be ${max} characters or less`)
+    .refine((v) => !unsafeTextPattern.test(v), `${label} contains disallowed characters`);
 
 export const profileSchema = z.object({
   username: z
@@ -31,9 +39,9 @@ export const profileSchema = z.object({
     .nullable(),
   joinMonth: z.coerce.number().int().min(1).max(12).optional().nullable(),
   cityId: z.coerce.number().int().positive("Select a city from the list"),
-  topGenre: z.string().trim().max(50).optional().nullable(),
+  topGenre: safeText(50, "Top genre").optional().nullable(),
   topArtists: z
-    .array(z.string().trim().min(1).max(60))
+    .array(safeText(60, "Artist name").refine((v) => v.length >= 1))
     .max(5, "Up to 5 top artists")
     .optional()
     .default([]),
@@ -42,7 +50,7 @@ export const profileSchema = z.object({
     message: "You must confirm you are 18 or older",
   }),
   contactType: z.enum(["instagram", "discord", "telegram", "x", "email"]).optional().nullable(),
-  contactValue: z.string().trim().max(80).optional().nullable(),
+  contactValue: safeText(80, "Contact handle").optional().nullable(),
 });
 
 export const searchSchema = z

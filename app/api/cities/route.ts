@@ -14,7 +14,8 @@ const FALLBACK_CITIES = [
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const q = (searchParams.get("q") ?? "").trim();
+  const raw = (searchParams.get("q") ?? "").trim();
+  const q = raw.replace(/[%_,\\]/g, "").slice(0, 60);
 
   if (q.length < 2) {
     return NextResponse.json({ cities: [] });

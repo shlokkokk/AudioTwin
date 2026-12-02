@@ -86,6 +86,20 @@ export function TwinCardForm({
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+    if (!allowedTypes.has(file.type) || file.size > 10 * 1024 * 1024) {
+      setSlotStatus((prev) => ({
+        ...prev,
+        [slot]: {
+          state: "warn",
+          note: "Please upload a PNG, JPG, or WebP screenshot under 10 MB.",
+        },
+      }));
+      e.target.value = "";
+      return;
+    }
+
     setLoadingSlot(slot);
     try {
       const { createWorker } = await import("tesseract.js");
