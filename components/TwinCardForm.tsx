@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { HelpCircle, ChevronDown, ImageUp, Loader2, CheckCircle2 } from "lucide-react";
+import { notifyErrorCount } from "./ErrorSupportBanner";
 import { APP_CONFIG, LISTEN_TIMES, MONTHS, ZODIAC_SIGNS } from "@/lib/config";
 import { parseTwinCardText } from "@/lib/ocr/parseTwinCard";
 import { CityAutocomplete, type CityOption } from "./CityAutocomplete";
@@ -75,6 +76,12 @@ export function TwinCardForm({
   const [monthOpen, setMonthOpen] = useState(false);
   const [yearOpen, setYearOpen] = useState(false);
   const [loadingSlot, setLoadingSlot] = useState<"info" | "connected" | null>(null);
+
+  useEffect(() => {
+    if (error && !errorLink) {
+      notifyErrorCount(error);
+    }
+  }, [error, errorLink]);
   const [slotStatus, setSlotStatus] = useState<{
     info: { state: "idle" | "done" | "warn"; note?: string };
     connected: { state: "idle" | "done" | "warn"; note?: string };

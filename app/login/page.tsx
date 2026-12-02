@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { TwinOrb } from "@/components/TwinOrb";
 import { APP_CONFIG } from "@/lib/config";
+import { notifyErrorCount } from "@/components/ErrorSupportBanner";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function LoginPage() {
       const { error: authErr } = await supabase.auth.signInAnonymously();
       if (authErr) {
         setError(authErr.message);
+        notifyErrorCount(authErr.message);
         return;
       }
       const res = await fetch("/api/profile");
@@ -44,6 +46,7 @@ export default function LoginPage() {
       });
       if (authErr) {
         setError(authErr.message);
+        notifyErrorCount(authErr.message);
         setLoadingMode(null);
       }
     } catch {

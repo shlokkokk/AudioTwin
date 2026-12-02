@@ -5,6 +5,7 @@ import { APP_CONFIG } from "@/lib/config";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { WelcomeBanner } from "@/components/WelcomeBanner";
+import { ErrorSupportBanner } from "@/components/ErrorSupportBanner";
 
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID || "zmy17z1y0x";
 
@@ -44,6 +45,7 @@ export default function RootLayout({
       <body className="flex min-h-[100dvh] flex-col bg-[var(--bg-base)] text-[var(--text-primary)] selection:bg-[#ddf279] selection:text-[#0c0f0d]">
         <div className="film-grain" aria-hidden="true" />
         <Navbar />
+        <ErrorSupportBanner />
         <main className="relative flex-1">{children}</main>
         <Footer />
         <WelcomeBanner />
