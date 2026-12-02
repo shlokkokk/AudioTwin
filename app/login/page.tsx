@@ -9,11 +9,11 @@ import { APP_CONFIG } from "@/lib/config";
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loadingMode, setLoadingMode] = useState<"instant" | "google" | null>(null);
 
   const handleInstantSession = async () => {
     setError(null);
-    setLoading(true);
+    setLoadingMode("instant");
     try {
       const supabase = createClient();
       const { error: authErr } = await supabase.auth.signInAnonymously();
@@ -27,13 +27,13 @@ export default function LoginPage() {
     } catch {
       setError("Could not start session. Make sure Anonymous Sign-Ins are enabled in Supabase.");
     } finally {
-      setLoading(false);
+      setLoadingMode(null);
     }
   };
 
   const handleGoogle = async () => {
     setError(null);
-    setLoading(true);
+    setLoadingMode("google");
     try {
       const supabase = createClient();
       const { error: authErr } = await supabase.auth.signInWithOAuth({
@@ -44,11 +44,11 @@ export default function LoginPage() {
       });
       if (authErr) {
         setError(authErr.message);
-        setLoading(false);
+        setLoadingMode(null);
       }
     } catch {
       setError("Could not start Google sign-in.");
-      setLoading(false);
+      setLoadingMode(null);
     }
   };
 
@@ -71,20 +71,20 @@ export default function LoginPage() {
         <div className="space-y-3">
           <button
             type="button"
-            disabled={loading}
+            disabled={loadingMode !== null}
             onClick={handleInstantSession}
             className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full bg-[#ddf279] px-5 text-sm font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
           >
-            {loading ? "Starting..." : "Continue instantly (this device)"}
+            {loadingMode === "instant" ? "Starting..." : "Continue instantly (this device)"}
           </button>
 
           <button
             type="button"
-            disabled={loading}
+            disabled={loadingMode !== null}
             onClick={handleGoogle}
             className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--border-subtle)] bg-[#1c221d] px-5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[#242b25] disabled:opacity-50"
           >
-            Continue with Google
+            {loadingMode === "google" ? "Opening Google..." : "Continue with Google"}
           </button>
         </div>
 

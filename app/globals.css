@@ -34,6 +34,21 @@ body {
   overflow-x: hidden;
 }
 
+/* Tactile cursor & press feedback on every interactive control */
+button:not(:disabled),
+a[href],
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
 /* Subtle analog film grain overlay */
 .film-grain {
   position: fixed;

@@ -13,6 +13,8 @@ export default function SearchPage() {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [savingSearch, setSavingSearch] = useState(false);
+  const [savedDone, setSavedDone] = useState(false);
   const resultsRef = useRef<HTMLElement | null>(null);
 
   // Live-sync connection status (pending -> accepted/declined) while viewing results
@@ -108,7 +110,8 @@ export default function SearchPage() {
   };
 
   const handleSaveSearch = async () => {
-    if (!lastPayload) return;
+    if (!lastPayload || savingSearch || savedDone) return;
+    setSavingSearch(true);
     setSavedNotice(null);
     try {
       if (
@@ -124,6 +127,7 @@ export default function SearchPage() {
         body: JSON.stringify({ criteria: lastPayload }),
       });
       if (res.ok) {
+        setSavedDone(true);
         setSavedNotice("Saved! We'll alert you if someone matching this card joins.");
       } else {
         const d = (await res.json()) as { error?: string };
@@ -131,6 +135,8 @@ export default function SearchPage() {
       }
     } catch {
       setSavedNotice("Network error while saving search.");
+    } finally {
+      setSavingSearch(false);
     }
   };
 
@@ -204,11 +210,16 @@ export default function SearchPage() {
               <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
                 <button
                   type="button"
+                  disabled={savingSearch || savedDone}
                   onClick={handleSaveSearch}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#ddf279] px-5 text-xs font-semibold text-[#0c0f0d]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#ddf279] px-5 text-xs font-semibold text-[#0c0f0d] transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   <Bell className="h-3.5 w-3.5" />
-                  Notify me when someone matches
+                  {savedDone
+                    ? "Alert saved"
+                    : savingSearch
+                    ? "Saving..."
+                    : "Notify me when someone matches"}
                 </button>
                 <a
                   href="/api/og"

@@ -20,6 +20,7 @@ export default function ConnectionsPage() {
   const [items, setItems] = useState<ConnectionItem[]>([]);
   const [radarCount, setRadarCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notifPerm, setNotifPerm] = useState<string>("unsupported");
 
@@ -69,12 +70,18 @@ export default function ConnectionsPage() {
   }, [load]);
 
   const respond = async (id: string, action: "accepted" | "declined" | "blocked") => {
-    await fetch(`/api/connect/${id}/respond`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    await load();
+    if (busyId) return;
+    setBusyId(id);
+    try {
+      await fetch(`/api/connect/${id}/respond`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      await load();
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const incoming = items.filter((i) => i.direction === "incoming" && i.status === "pending");
@@ -156,22 +163,25 @@ export default function ConnectionsPage() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        disabled={busyId === c.id}
                         onClick={() => respond(c.id, "accepted")}
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d]"
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d] transition-opacity hover:opacity-90 disabled:opacity-50"
                       >
-                        <Check className="h-3.5 w-3.5" /> Accept
+                        <Check className="h-3.5 w-3.5" /> {busyId === c.id ? "..." : "Accept"}
                       </button>
                       <button
                         type="button"
+                        disabled={busyId === c.id}
                         onClick={() => respond(c.id, "declined")}
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#1c221d] px-3.5 text-xs text-[var(--text-secondary)]"
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#1c221d] px-3.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[#242b25] disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" /> Decline
                       </button>
                       <button
                         type="button"
+                        disabled={busyId === c.id}
                         onClick={() => respond(c.id, "blocked")}
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#1c221d] px-3.5 text-xs text-[#f27d52]"
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#1c221d] px-3.5 text-xs text-[#f27d52] transition-colors hover:bg-[#242b25] disabled:opacity-50"
                       >
                         <Ban className="h-3.5 w-3.5" /> Block
                       </button>

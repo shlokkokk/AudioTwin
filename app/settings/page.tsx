@@ -25,6 +25,7 @@ export default function SettingsPage() {
   const [contact, setContact] = useState<{ type: string; value: string } | null>(null);
   const [savedSearch, setSavedSearch] = useState<Record<string, unknown> | null>(null);
   const [searchable, setSearchable] = useState(true);
+  const [togglingSearchable, setTogglingSearchable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -57,20 +58,26 @@ export default function SettingsPage() {
   }, []);
 
   const toggleSearchable = async () => {
+    if (togglingSearchable) return;
+    setTogglingSearchable(true);
     const next = !searchable;
     setSearchable(next);
-    const res = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ searchable: next }),
-    });
-    setStatus(
-      res.ok
-        ? next
-          ? "Profile is visible in searches."
-          : "Profile paused from searches."
-        : "Could not update."
-    );
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ searchable: next }),
+      });
+      setStatus(
+        res.ok
+          ? next
+            ? "Profile is visible in searches."
+            : "Profile paused from searches."
+          : "Could not update."
+      );
+    } finally {
+      setTogglingSearchable(false);
+    }
   };
 
   const handleDeleteAccount = async () => {
@@ -243,9 +250,9 @@ export default function SettingsPage() {
           </div>
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || togglingSearchable}
             onClick={toggleSearchable}
-            className={`min-h-[40px] rounded-full px-5 text-xs font-semibold transition-colors ${
+            className={`min-h-[40px] rounded-full px-5 text-xs font-semibold transition-colors disabled:opacity-50 ${
               searchable
                 ? "bg-[#ddf279] text-[#0c0f0d]"
                 : "bg-[#1c221d] text-[var(--text-secondary)]"
