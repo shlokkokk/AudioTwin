@@ -136,6 +136,28 @@ export function ThermalGlobe({ className = "" }: { className?: string }) {
     globe.rotation.x = 0.25;
     scene.add(globe);
 
+    // Luminous city-node sparks orbiting the globe surface
+    const sparkCount = 90;
+    const sparkPositions = new Float32Array(sparkCount * 3);
+    for (let i = 0; i < sparkCount; i++) {
+      const phi = Math.acos(1 - (2 * (i + 0.5)) / sparkCount);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const r = 1.022;
+      sparkPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      sparkPositions[i * 3 + 1] = r * Math.cos(phi);
+      sparkPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPositions, 3));
+    const sparkMat = new THREE.PointsMaterial({
+      color: 0xddf279,
+      size: 0.028,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const sparks = new THREE.Points(sparkGeo, sparkMat);
+    globe.add(sparks);
+
     const resize = () => {
       if (!container || !renderer) return;
       const width = container.clientWidth;
@@ -211,6 +233,8 @@ export function ThermalGlobe({ className = "" }: { className?: string }) {
       window.removeEventListener("pointerup", onPointerUp);
       geometry.dispose();
       material.dispose();
+      sparkGeo.dispose();
+      sparkMat.dispose();
       renderer?.dispose();
       if (dom.parentNode === container) {
         container.removeChild(dom);

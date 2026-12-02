@@ -3,17 +3,18 @@ import { ArrowRight, Lock, Radio, Sparkles } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { ThermalGlobe } from "@/components/ThermalGlobe";
 import { TwinOrb } from "@/components/TwinOrb";
+import { ConnectionBridge } from "@/components/ConnectionBridge";
 
 export default function HomePage() {
   return (
     <div className="relative overflow-hidden">
       {/* Ambient thermal halo behind hero */}
-      <div className="ambient-halo pointer-events-none absolute inset-x-0 top-0 h-[85vh]" />
+      <div className="ambient-halo pointer-events-none absolute inset-x-0 top-0 h-[90vh]" />
 
       {/* Hero Section */}
-      <section className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-4 pb-16 pt-10 sm:px-6 md:grid-cols-12 md:gap-10 md:pb-24 md:pt-16">
+      <section className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 pb-16 pt-10 sm:px-6 md:grid-cols-12 md:gap-10 md:pb-24 md:pt-16">
         <div className="order-2 space-y-6 md:order-1 md:col-span-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[#141815] px-3.5 py-1.5 text-xs text-[var(--text-secondary)]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[#141815]/90 px-3.5 py-1.5 text-xs text-[var(--text-secondary)] backdrop-blur-sm">
             <Radio className="h-3.5 w-3.5 text-[#ddf279]" />
             <span>Wrapped {APP_CONFIG.wrappedYear} Audio Twin Finder</span>
           </div>
@@ -23,7 +24,9 @@ export default function HomePage() {
             style={{ fontFamily: "var(--font-display)" }}
           >
             Spotify gave you a twin.{" "}
-            <span className="text-[#ddf279]">Then gave you no way to say hi.</span>
+            <span className="bg-gradient-to-r from-[#ddf279] via-[#76d7ea] to-[#f27d52] bg-clip-text text-transparent">
+              Then gave you no way to say hi.
+            </span>
           </h1>
 
           <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
@@ -35,14 +38,14 @@ export default function HomePage() {
           <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
             <Link
               href="/search"
-              className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#ddf279] px-7 text-sm font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-[#ddf279] px-7 text-sm font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.02] active:scale-[0.98]"
             >
               Find your twin
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/onboarding"
-              className="inline-flex min-h-[50px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[#141815] px-7 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[#1c221d]"
+              className="inline-flex min-h-[52px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[#141815] px-7 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[#1c221d]"
             >
               Add your card first
             </Link>
@@ -61,12 +64,14 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* 3D Interactive Thermal Globe */}
-        <div className="order-1 mx-auto w-full max-w-[340px] sm:max-w-[400px] md:order-2 md:col-span-5 md:max-w-none">
-          <div className="relative">
+        {/* 3D Interactive Thermal Globe + Concentric Pulse Rings */}
+        <div className="order-1 mx-auto w-full max-w-[340px] sm:max-w-[420px] md:order-2 md:col-span-5 md:max-w-none">
+          <div className="relative flex items-center justify-center">
+            <div className="pointer-events-none absolute inset-4 rounded-full border border-[#ddf279]/10" />
+            <div className="pointer-events-none absolute -inset-2 rounded-full border border-[#76d7ea]/10" />
             <ThermalGlobe />
             <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-              <span className="rounded-full border border-white/10 bg-[#0c0f0d]/75 px-3 py-1 text-[11px] text-[var(--text-muted)] backdrop-blur-md">
+              <span className="rounded-full border border-white/10 bg-[#0c0f0d]/80 px-3 py-1 text-[11px] text-[var(--text-muted)] backdrop-blur-md">
                 Drag to spin
               </span>
             </div>
@@ -74,7 +79,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Editorial How-It-Works Strip (No nested boxes) */}
+      {/* Interactive Dual-Node Signal Bridge */}
+      <section className="mx-auto w-full max-w-4xl px-4 pb-16 sm:px-6">
+        <ConnectionBridge />
+      </section>
+
+      {/* Editorial How-It-Works Strip */}
       <section className="border-t border-[var(--border-subtle)] bg-[#101411]">
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <div className="mb-10 flex items-center gap-3">
