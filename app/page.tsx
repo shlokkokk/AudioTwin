@@ -3,6 +3,7 @@ import { ArrowRight, Lock, Radio, ShieldCheck } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { ThermalGlobe } from "@/components/ThermalGlobe";
 import { TwinOrb } from "@/components/TwinOrb";
+import { LiveStatsPill } from "@/components/LiveStatsPill";
 
 export default function HomePage() {
   return (
@@ -13,9 +14,12 @@ export default function HomePage() {
       {/* Hero Section */}
       <section className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 pb-16 pt-10 sm:px-6 md:grid-cols-12 md:gap-10 md:pb-24 md:pt-16">
         <div className="order-2 space-y-6 md:order-1 md:col-span-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[#141815]/90 px-3.5 py-1.5 text-xs text-[var(--text-secondary)] backdrop-blur-sm">
-            <Radio className="h-3.5 w-3.5 text-[#ddf279]" />
-            <span>Wrapped {APP_CONFIG.wrappedYear} Audio Twin Finder</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[#141815]/90 px-3.5 py-1.5 text-xs text-[var(--text-secondary)] backdrop-blur-sm">
+              <Radio className="h-3.5 w-3.5 text-[#ddf279]" />
+              <span>Wrapped {APP_CONFIG.wrappedYear} Audio Twin Finder</span>
+            </div>
+            <LiveStatsPill />
           </div>
 
           <h1
