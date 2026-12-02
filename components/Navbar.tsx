@@ -138,7 +138,7 @@ export function Navbar() {
     : "/onboarding";
 
   const ctaLabel = !authState.signedIn
-    ? "Get started"
+    ? "Log in"
     : authState.username
     ? `@${authState.username}`
     : "Add your card";
