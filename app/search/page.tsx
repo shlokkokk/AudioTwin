@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Bell, Share2 } from "lucide-react";
 import { TwinCardForm, type TwinCardValues } from "@/components/TwinCardForm";
 import { ResultCard } from "@/components/ResultCard";
@@ -13,6 +13,7 @@ export default function SearchPage() {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLElement | null>(null);
 
   const handleSearch = async (
     values: TwinCardValues,
@@ -65,6 +66,9 @@ export default function SearchPage() {
       setLastPayload(payload);
       setResults(data.results ?? []);
       if (typeof data.remaining === "number") setRemaining(data.remaining);
+      setTimeout(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
     } catch {
       setError("Network error while searching.");
     } finally {
@@ -120,7 +124,7 @@ export default function SearchPage() {
       />
 
       {results !== null && (
-        <section className="mt-10 space-y-4">
+        <section ref={resultsRef} className="mt-10 scroll-mt-20 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-semibold text-[var(--text-primary)]">
@@ -147,8 +151,8 @@ export default function SearchPage() {
 
           {results.length > 0 ? (
             <div className="space-y-3">
-              {results.map((match) => (
-                <ResultCard key={match.id} match={match} />
+              {results.map((match, idx) => (
+                <ResultCard key={match.id} match={match} rank={idx + 1} />
               ))}
             </div>
           ) : (

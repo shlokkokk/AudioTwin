@@ -16,10 +16,11 @@ const FIELD_LABELS: Record<string, string> = {
 
 interface ResultCardProps {
   match: ScoredMatch;
+  rank?: number;
   onRequestSent?: (targetId: string) => void;
 }
 
-export function ResultCard({ match, onRequestSent }: ResultCardProps) {
+export function ResultCard({ match, rank, onRequestSent }: ResultCardProps) {
   const [showModal, setShowModal] = useState(false);
   const [message, setMessage] = useState("");
   const [sharedArtistsCount, setSharedArtistsCount] = useState("");
@@ -58,11 +59,18 @@ export function ResultCard({ match, onRequestSent }: ResultCardProps) {
     }
   };
 
+  const matchPct = Math.round(match.score * 100);
+
   return (
     <div className="rounded-2xl border border-[var(--border-subtle)] bg-[#141815] p-5 transition-colors hover:bg-[#181d19]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {rank != null && (
+              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[#1c221d] px-2 text-[11px] font-semibold text-[var(--text-muted)]">
+                #{rank}
+              </span>
+            )}
             <h3 className="text-lg font-semibold text-[var(--text-primary)]">@{match.username}</h3>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -72,7 +80,7 @@ export function ResultCard({ match, onRequestSent }: ResultCardProps) {
               }`}
             >
               <Sparkles className="h-3 w-3" />
-              {match.label} match
+              {match.label} • {matchPct}%
             </span>
           </div>
           {match.distanceKm != null && (

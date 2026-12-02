@@ -157,42 +157,48 @@ export function Navbar() {
         </button>
       </div>
 
-      {open && (
-        <div className="border-t border-[var(--border-subtle)] bg-[#141815] px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-1.5">
-            {NAV_LINKS.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={`flex min-h-[44px] items-center rounded-xl px-4 text-sm font-medium ${
-                    active
-                      ? "bg-[#1c221d] text-[#ddf279]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            {authState.checked && (
+      <div
+        className={`overflow-hidden border-t border-[var(--border-subtle)] bg-[#141815] transition-all duration-300 ease-out md:hidden ${
+          open ? "max-h-96 opacity-100" : "max-h-0 border-t-transparent opacity-0"
+        }`}
+      >
+        <div
+          className={`flex flex-col gap-1.5 px-4 py-4 transition-transform duration-300 ease-out ${
+            open ? "translate-y-0" : "-translate-y-2"
+          }`}
+        >
+          {NAV_LINKS.map((item) => {
+            const active = pathname === item.href;
+            return (
               <Link
-                href={ctaHref}
+                key={item.href}
+                href={item.href}
                 onClick={() => setOpen(false)}
-                className={`mt-2 flex min-h-[44px] items-center justify-center rounded-full text-sm font-semibold ${
-                  authState.username
-                    ? "border border-[#ddf279]/35 bg-[#1c221d] text-[#ddf279]"
-                    : "bg-[#ddf279] text-[#0c0f0d]"
+                className={`flex min-h-[44px] items-center rounded-xl px-4 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-[#1c221d] text-[#ddf279]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                {ctaLabel}
+                {item.label}
               </Link>
-            )}
-          </div>
+            );
+          })}
+          {authState.checked && (
+            <Link
+              href={ctaHref}
+              onClick={() => setOpen(false)}
+              className={`mt-2 flex min-h-[44px] items-center justify-center rounded-full text-sm font-semibold ${
+                authState.username
+                  ? "border border-[#ddf279]/35 bg-[#1c221d] text-[#ddf279]"
+                  : "bg-[#ddf279] text-[#0c0f0d]"
+              }`}
+            >
+              {ctaLabel}
+            </Link>
+          )}
         </div>
-      )}
+      </div>
     </header>
   );
 }

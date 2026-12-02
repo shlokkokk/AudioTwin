@@ -3,7 +3,6 @@ import { ArrowRight, Lock, Radio, Sparkles } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { ThermalGlobe } from "@/components/ThermalGlobe";
 import { TwinOrb } from "@/components/TwinOrb";
-import { ConnectionBridge } from "@/components/ConnectionBridge";
 
 export default function HomePage() {
   return (
@@ -77,11 +76,6 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Interactive Dual-Node Signal Bridge */}
-      <section className="mx-auto w-full max-w-4xl px-4 pb-16 sm:px-6">
-        <ConnectionBridge />
       </section>
 
       {/* Editorial How-It-Works Strip */}
