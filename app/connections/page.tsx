@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, X, Ban, Music2 } from "lucide-react";
+import { Check, X, Ban, Music2, Bell } from "lucide-react";
 
 interface ConnectionItem {
   id: string;
@@ -21,6 +21,24 @@ export default function ConnectionsPage() {
   const [radarCount, setRadarCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notifPerm, setNotifPerm] = useState<string>("unsupported");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setNotifPerm(Notification.permission);
+    }
+  }, []);
+
+  const enableNotifications = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    const perm = await Notification.requestPermission();
+    setNotifPerm(perm);
+    if (perm === "granted") {
+      new Notification("AudioTwin alerts enabled", {
+        body: "We'll notify you when a twin connects or matches your radar.",
+      });
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -65,16 +83,29 @@ export default function ConnectionsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10 sm:px-6">
-      <div>
-        <h1
-          className="text-title font-bold text-[var(--text-primary)]"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          Connections
-        </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Contact handles unlock only after both sides accept.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1
+            className="text-title font-bold text-[var(--text-primary)]"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            Connections
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Contact handles unlock only after both sides accept.
+          </p>
+        </div>
+
+        {notifPerm === "default" && (
+          <button
+            type="button"
+            onClick={enableNotifications}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#ddf279]/40 bg-[#141815] px-4 text-xs font-medium text-[#ddf279] hover:bg-[#1c221d]"
+          >
+            <Bell className="h-3.5 w-3.5" />
+            Enable browser alerts
+          </button>
+        )}
       </div>
 
       {loading && <p className="text-sm text-[var(--text-muted)]">Loading connections...</p>}

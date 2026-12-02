@@ -53,12 +53,32 @@ export function Navbar() {
           ? ((await notifRes.json()) as { incomingCount?: number; radarMatchesCount?: number })
           : null;
         if (!mounted) return;
+        const totalAlerts = (notif?.incomingCount ?? 0) + (notif?.radarMatchesCount ?? 0);
         setAuthState({
           checked: true,
           signedIn: true,
           username: data?.profile?.username ?? null,
-          alertCount: (notif?.incomingCount ?? 0) + (notif?.radarMatchesCount ?? 0),
+          alertCount: totalAlerts,
         });
+
+        // Fire browser notification if alert count increased and permission is granted
+        if (
+          typeof window !== "undefined" &&
+          "Notification" in window &&
+          Notification.permission === "granted"
+        ) {
+          const prev = Number(localStorage.getItem("audiotwin_last_alerts") ?? "0");
+          if (totalAlerts > prev) {
+            const n = new Notification("AudioTwin — New Twin Activity", {
+              body: `You have ${totalAlerts} new connection request or Twin Radar match.`,
+            });
+            n.onclick = () => {
+              window.focus();
+              router.push("/connections");
+            };
+          }
+          localStorage.setItem("audiotwin_last_alerts", String(totalAlerts));
+        }
       } catch {
         if (mounted) {
           setAuthState({ checked: true, signedIn: false, username: null, alertCount: 0 });
@@ -67,6 +87,10 @@ export function Navbar() {
     };
 
     loadAuth();
+
+    const poll = setInterval(() => {
+      loadAuth();
+    }, 60_000);
 
     try {
       const supabase = createClient();
@@ -82,6 +106,7 @@ export function Navbar() {
 
     return () => {
       mounted = false;
+      clearInterval(poll);
       unsubscribe?.();
     };
   }, [pathname]);

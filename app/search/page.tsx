@@ -80,6 +80,13 @@ export default function SearchPage() {
     if (!lastPayload) return;
     setSavedNotice(null);
     try {
+      if (
+        typeof window !== "undefined" &&
+        "Notification" in window &&
+        Notification.permission === "default"
+      ) {
+        await Notification.requestPermission().catch(() => {});
+      }
       const res = await fetch("/api/saved-search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
