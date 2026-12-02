@@ -54,9 +54,9 @@ const FRAGMENT_SHADER = /* glsl */ `
   float fbm(vec3 p) {
     float v = 0.0;
     float a = 0.5;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 5; i++) {
       v += a * noise(p);
-      p = p * 2.02 + vec3(0.13, 0.27, 0.09);
+      p = p * 2.04 + vec3(0.13, 0.27, 0.09);
       a *= 0.5;
     }
     return v;
@@ -64,12 +64,12 @@ const FRAGMENT_SHADER = /* glsl */ `
 
   void main() {
     vec3 p = normalize(vPosition);
-    float continent = fbm(p * 2.4 + vec3(0.0, uTime * 0.025, 0.0));
-    float detail = noise(p * 5.2 - vec3(uTime * 0.015, 0.0, 0.0));
-    float h = continent * 0.8 + detail * 0.2;
+    float continent = fbm(p * 2.5 + vec3(0.0, uTime * 0.025, 0.0));
+    float detail = fbm(p * 6.4 - vec3(uTime * 0.015, 0.0, 0.0));
+    float h = continent * 0.78 + detail * 0.22;
 
     // Deep obsidian ocean
-    vec3 ocean = vec3(0.045, 0.058, 0.052);
+    vec3 ocean = vec3(0.042, 0.052, 0.048);
 
     // Thermal spectrum
     vec3 cyan = vec3(0.46, 0.84, 0.92);
@@ -77,17 +77,17 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 coral = vec3(0.95, 0.49, 0.32);
     vec3 violet = vec3(0.75, 0.62, 0.98);
 
-    float landMask = smoothstep(0.48, 0.53, h);
-    float heat = clamp((h - 0.49) * 3.8, 0.0, 1.0);
+    float landMask = smoothstep(0.495, 0.522, h);
+    float heat = clamp((h - 0.5) * 4.2, 0.0, 1.0);
 
     vec3 thermal = mix(cyan, violet, smoothstep(0.0, 0.35, heat));
     thermal = mix(thermal, coral, smoothstep(0.3, 0.7, heat));
     thermal = mix(thermal, citron, smoothstep(0.65, 1.0, heat));
 
-    // Soft coastline rim
-    float coast = smoothstep(0.465, 0.505, h) * (1.0 - smoothstep(0.505, 0.545, h));
+    // Crisp coastline glow
+    float coast = smoothstep(0.48, 0.505, h) * (1.0 - smoothstep(0.505, 0.53, h));
     vec3 color = mix(ocean, thermal, landMask);
-    color += cyan * coast * 0.38;
+    color += cyan * coast * 0.48;
 
     // Subtle pulsing city hotspots on land
     float pulse = 0.5 + 0.5 * sin(uTime * 2.2 + p.x * 12.0 + p.z * 9.0);
@@ -128,7 +128,7 @@ export function ThermalGlobe({ className = "" }: { className?: string }) {
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
     camera.position.z = 3.25;
 
-    const geometry = new THREE.SphereGeometry(1, 48, 48);
+    const geometry = new THREE.SphereGeometry(1, 64, 64);
     const uniforms = {
       uTime: { value: 0 },
     };
