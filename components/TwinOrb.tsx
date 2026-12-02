@@ -7,7 +7,7 @@ export function TwinOrb({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
       : "h-14 w-14";
 
   return (
-    <div className={`relative inline-flex items-center justify-center ${dim}`} aria-hidden="true">
+    <div className={`relative inline-flex shrink-0 items-center justify-center ${dim}`} aria-hidden="true">
       {/* Iridescent thermal halo ring */}
       <div
         className="animate-orb-slow absolute inset-0 rounded-full opacity-80 blur-[3px]"
