@@ -22,9 +22,11 @@ describe("parseTwinCardText", () => {
     expect(parsed.joinYear).toBe("2021");
   });
 
-  it("extracts shared top genre from How you're connected slide", () => {
-    const sample = "14 of your top artists are the same. And you share Hindi Pop as a top genre.";
+  it("extracts shared top genre and hop artists from How you're connected slide", () => {
+    const sample =
+      "You two hop from One Direction to Abhijeet without missing a beat. 14 of your top artists are the same. And you share Hindi Pop as a top genre.";
     const parsed = parseTwinCardText(sample);
     expect(parsed.topGenre).toBe("Hindi Pop");
+    expect(parsed.topArtists).toEqual(["One Direction", "Abhijeet"]);
   });
 });

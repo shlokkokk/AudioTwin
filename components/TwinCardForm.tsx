@@ -97,6 +97,16 @@ export function TwinCardForm({
       if (parsed.joinMonth) setJoinMonth(parsed.joinMonth);
       if (parsed.joinYear) setJoinYear(parsed.joinYear);
       if (parsed.topGenre) setTopGenre(parsed.topGenre);
+      if (parsed.topArtists?.length) {
+        setTopArtistsRaw((prev) => {
+          const existing = prev
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const merged = Array.from(new Set([...existing, ...parsed.topArtists!])).slice(0, 5);
+          return merged.join(", ");
+        });
+      }
 
       if (parsed.cityQuery) {
         const res = await fetch(`/api/cities?q=${encodeURIComponent(parsed.cityQuery)}`);
@@ -186,41 +196,62 @@ export function TwinCardForm({
           </div>
         )}
 
-        {/* City */}
-        {mode === "search" && (
-          <div className="mb-6">
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#ddf279]/35 bg-[#101513] px-4 py-4 text-center transition-colors hover:border-[#ddf279]/70 hover:bg-[#171d19]">
+        {/* Screenshot Auto-Fill Uploaders */}
+        <div className="mb-6">
+          <div className={`grid grid-cols-1 gap-3 ${mode === "search" ? "sm:grid-cols-2" : ""}`}>
+            {mode === "search" && (
+              <label className="flex cursor-pointer flex-col items-start justify-center gap-1.5 rounded-2xl border border-dashed border-[#ddf279]/35 bg-[#101513] p-4 text-left transition-colors hover:border-[#ddf279]/70 hover:bg-[#171d19]">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleScreenshotUpload}
+                  className="sr-only"
+                />
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#ddf279]">
+                  {ocrLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ImageUp className="h-4 w-4" />
+                  )}
+                  <span>1. Twin&rsquo;s Info Slide</span>
+                </div>
+                <span className="text-[11px] leading-snug text-[var(--text-muted)]">
+                  Upload the <strong className="text-[var(--text-secondary)]">&ldquo;Your audio twin is close to…&rdquo;</strong> screenshot (city, age, star sign, join date).
+                </span>
+              </label>
+            )}
+
+            <label className="flex cursor-pointer flex-col items-start justify-center gap-1.5 rounded-2xl border border-dashed border-[#76d7ea]/35 bg-[#101513] p-4 text-left transition-colors hover:border-[#76d7ea]/70 hover:bg-[#171d19]">
               <input
                 type="file"
                 accept="image/*"
                 onChange={handleScreenshotUpload}
                 className="sr-only"
               />
-              {ocrLoading ? (
-                <div className="flex items-center gap-2 text-xs font-medium text-[#ddf279]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#76d7ea]">
+                {ocrLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Reading your Wrapped screenshot locally...</span>
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#ddf279]">
-                    <ImageUp className="h-4 w-4" />
-                    <span>Upload Twin Card Screenshot (Auto-Fill)</span>
-                  </div>
-                  <span className="text-[11px] text-[var(--text-muted)]">
-                    Processed on your device • or type manually below
-                  </span>
-                </>
-              )}
+                ) : (
+                  <ImageUp className="h-4 w-4" />
+                )}
+                <span>
+                  {mode === "search"
+                    ? "2. How You're Connected Slide"
+                    : "Auto-fill Genre & Artists (Optional)"}
+                </span>
+              </div>
+              <span className="text-[11px] leading-snug text-[var(--text-muted)]">
+                Upload the <strong className="text-[var(--text-secondary)]">&ldquo;How you&rsquo;re connected&rdquo;</strong> screenshot (extracts shared top genre &amp; artists).
+              </span>
             </label>
-            {ocrStatus && (
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-[#76d7ea]">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                <span>{ocrStatus}</span>
-              </p>
-            )}
           </div>
-        )}
+          {ocrStatus && (
+            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-xs text-[#76d7ea]">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{ocrStatus}</span>
+            </p>
+          )}
+        </div>
 
         <div className="mb-6">
           <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">

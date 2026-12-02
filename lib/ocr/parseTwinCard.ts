@@ -8,6 +8,7 @@ export interface ParsedTwinCard {
   joinMonth?: string;
   joinYear?: string;
   topGenre?: string;
+  topArtists?: string[];
 }
 
 export function parseTwinCardText(rawText: string): ParsedTwinCard {
@@ -69,6 +70,19 @@ export function parseTwinCardText(rawText: string): ParsedTwinCard {
   const genreMatch = text.match(/share\s+([A-Za-z0-9\s&-]+?)\s+as\s+a\s+top\s+genre/i);
   if (genreMatch) {
     result.topGenre = genreMatch[1].trim();
+  }
+
+  // 7. Optional Top Artists ("hop from <Artist1> to <Artist2> without missing")
+  const hopMatch = text.match(
+    /hop\s+from\s+([A-Za-z0-9\s.&'’-]+?)\s+to\s+([A-Za-z0-9\s.&'’-]+?)\s+without\s+missing/i
+  );
+  if (hopMatch) {
+    const a1 = hopMatch[1].trim();
+    const a2 = hopMatch[2].trim();
+    const artists = [a1, a2].filter((a) => a.length >= 2 && a.length <= 60);
+    if (artists.length > 0) {
+      result.topArtists = artists;
+    }
   }
 
   return result;
