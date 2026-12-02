@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Menu, X } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
+import { createClient } from "@/lib/supabase/client";
 import { TwinOrb } from "./TwinOrb";
 
 const NAV_LINKS = [
@@ -16,23 +17,103 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [authState, setAuthState] = useState<{
+    checked: boolean;
+    signedIn: boolean;
+    username: string | null;
+  }>({ checked: false, signedIn: false, username: null });
+
+  useEffect(() => {
+    let mounted = true;
+    let unsubscribe: (() => void) | undefined;
+
+    const syncAuth = async () => {
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!mounted) return;
+        if (!user) {
+          setAuthState({ checked: true, signedIn: false, username: null });
+        } else {
+          const res = await fetch("/api/profile");
+          const data = res.ok ? ((await res.json()) as { profile?: { username?: string } }) : null;
+          if (!mounted) return;
+          setAuthState({
+            checked: true,
+            signedIn: true,
+            username: data?.profile?.username ?? null,
+          });
+        }
+
+        const { data: sub } = supabase.auth.onAuthStateChange(() => {
+          syncAuth();
+        });
+        unsubscribe = () => sub.subscription.unsubscribe();
+      } catch {
+        if (mounted) setAuthState({ checked: true, signedIn: false, username: null });
+      }
+    };
+
+    syncAuth();
+    return () => {
+      mounted = false;
+      unsubscribe?.();
+    };
+  }, [pathname]);
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/");
+    }
+  };
+
+  const ctaHref = !authState.signedIn
+    ? "/login"
+    : authState.username
+    ? "/settings"
+    : "/onboarding";
+
+  const ctaLabel = !authState.signedIn
+    ? "Get started"
+    : authState.username
+    ? `@${authState.username}`
+    : "Add your card";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[#0c0f0d]/85 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 text-[var(--text-primary)] transition-opacity hover:opacity-85"
-        >
-          <TwinOrb size="sm" />
-          <span
-            className="text-lg font-bold tracking-tight"
-            style={{ fontFamily: "var(--font-display)" }}
+        <div className="flex items-center gap-2">
+          {pathname !== "/" && (
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Go back"
+              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[#141815] text-[var(--text-secondary)] transition-colors hover:bg-[#1c221d] hover:text-[var(--text-primary)]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 text-[var(--text-primary)] transition-opacity hover:opacity-85"
           >
-            {APP_CONFIG.name}
-          </span>
-        </Link>
+            <TwinOrb size="sm" />
+            <span
+              className="text-lg font-bold tracking-tight"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {APP_CONFIG.name}
+            </span>
+          </Link>
+        </div>
 
         <nav className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((item) => {
@@ -51,12 +132,18 @@ export function Navbar() {
               </Link>
             );
           })}
-          <Link
-            href="/login"
-            className="ml-2 rounded-full bg-[#ddf279] px-4 py-2 text-sm font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.02] active:scale-[0.98]"
-          >
-            Get started
-          </Link>
+          {authState.checked && (
+            <Link
+              href={ctaHref}
+              className={`ml-2 rounded-full px-4 py-2 text-sm font-semibold transition-transform hover:scale-[1.02] active:scale-[0.98] ${
+                authState.username
+                  ? "border border-[#ddf279]/35 bg-[#141815] text-[#ddf279]"
+                  : "bg-[#ddf279] text-[#0c0f0d]"
+              }`}
+            >
+              {ctaLabel}
+            </Link>
+          )}
         </nav>
 
         <button
@@ -90,13 +177,19 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <Link
-              href="/login"
-              onClick={() => setOpen(false)}
-              className="mt-2 flex min-h-[44px] items-center justify-center rounded-full bg-[#ddf279] text-sm font-semibold text-[#0c0f0d]"
-            >
-              Sign in / Add your card
-            </Link>
+            {authState.checked && (
+              <Link
+                href={ctaHref}
+                onClick={() => setOpen(false)}
+                className={`mt-2 flex min-h-[44px] items-center justify-center rounded-full text-sm font-semibold ${
+                  authState.username
+                    ? "border border-[#ddf279]/35 bg-[#1c221d] text-[#ddf279]"
+                    : "bg-[#ddf279] text-[#0c0f0d]"
+                }`}
+              >
+                {ctaLabel}
+              </Link>
+            )}
           </div>
         </div>
       )}
