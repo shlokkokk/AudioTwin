@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { HelpCircle, ChevronDown } from "lucide-react";
 import { APP_CONFIG, LISTEN_TIMES, MONTHS, ZODIAC_SIGNS } from "@/lib/config";
 import { CityAutocomplete, type CityOption } from "./CityAutocomplete";
 import { TwinOrb } from "./TwinOrb";
@@ -25,6 +26,21 @@ interface TwinCardFormProps {
   error?: string | null;
   children?: React.ReactNode;
 }
+
+const ZODIAC_GLYPHS: Record<string, string> = {
+  Aries: "♈",
+  Taurus: "♉",
+  Gemini: "♊",
+  Cancer: "♋",
+  Leo: "♌",
+  Virgo: "♍",
+  Libra: "♎",
+  Scorpio: "♏",
+  Sagittarius: "♐",
+  Capricorn: "♑",
+  Aquarius: "♒",
+  Pisces: "♓",
+};
 
 const YEARS = Array.from(
   { length: APP_CONFIG.wrappedYear - 2006 + 1 },
@@ -51,6 +67,13 @@ export function TwinCardForm({
   const [topArtistsRaw, setTopArtistsRaw] = useState(initialValues?.topArtistsRaw ?? "");
   const [looseMode, setLooseMode] = useState(false);
 
+  const [showHelp, setShowHelp] = useState(false);
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [yearOpen, setYearOpen] = useState(false);
+
+  const selectedMonthLabel =
+    MONTHS.find((m) => String(m.value) === joinMonth)?.label ?? "Month";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await onSubmit(
@@ -70,7 +93,6 @@ export function TwinCardForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Mirror of the Spotify Audio Twin card layout */}
       <div className="rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-5 sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
           <TwinOrb size="md" />
@@ -82,7 +104,41 @@ export function TwinCardForm({
           <h2 className="mt-1 text-lg font-semibold text-[#ddf279]">
             {mode === "onboarding" ? "Your Audio Twin Card" : "Your audio twin is close to"}
           </h2>
+
+          {mode === "onboarding" && (
+            <button
+              type="button"
+              onClick={() => setShowHelp((v) => !v)}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[#1c221d] px-3.5 py-1.5 text-xs text-[#76d7ea] transition-colors hover:bg-[#242b25]"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              {showHelp ? "Hide guide" : "How do I find my own info?"}
+            </button>
+          )}
         </div>
+
+        {mode === "onboarding" && showHelp && (
+          <div className="mb-6 space-y-2.5 rounded-2xl border border-[#76d7ea]/25 bg-[#101513] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <p className="font-semibold text-[#76d7ea]">
+              Where to check your own Spotify details:
+            </p>
+            <p>
+              <strong className="text-[var(--text-primary)]">Joined Spotify (Month &amp; Year):</strong>{" "}
+              Search your email inbox for <span className="text-[#ddf279]">&ldquo;Welcome to Spotify&rdquo;</span>{" "}
+              and scroll to your oldest email—the date on it is your join month &amp; year. (Or check{" "}
+              <span className="underline">spotify.com/account</span> → <em>Member since</em>.)
+            </p>
+            <p>
+              <strong className="text-[var(--text-primary)]">Usually listens:</strong> Check your
+              Wrapped <em>Listening Clock / Listening Place</em> story slide, or pick the time of day
+              you stream most.
+            </p>
+            <p>
+              <strong className="text-[var(--text-primary)]">City &amp; Star sign:</strong> Use the
+              city you live/stream in most and the zodiac sign matching your Spotify birth date.
+            </p>
+          </div>
+        )}
 
         {/* City */}
         <div className="mb-6">
@@ -92,8 +148,8 @@ export function TwinCardForm({
           <CityAutocomplete value={city} onChange={setCity} />
         </div>
 
-        {/* 2x2 Grid mirroring Age | Star sign / Usually listens | Joined Spotify */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+        {/* Age + Joined Spotify */}
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
               Age (18+)
@@ -104,67 +160,9 @@ export function TwinCardForm({
               max={99}
               value={age}
               onChange={(e) => setAge(e.target.value)}
-              placeholder="e.g. 33"
+              placeholder="e.g. 24"
               className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none"
             />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-              Star sign
-            </label>
-            <select
-              value={zodiac}
-              onChange={(e) => setZodiac(e.target.value)}
-              className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
-            >
-              <option value="">Select sign</option>
-              {ZODIAC_SIGNS.map((sign) => (
-                <option key={sign} value={sign}>
-                  {sign}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Usually listens
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomListen((v) => !v);
-                  setListenTime("");
-                }}
-                className="text-[11px] text-[#76d7ea] hover:underline"
-              >
-                {customListen ? "Use presets" : "Card says something else?"}
-              </button>
-            </div>
-            {customListen ? (
-              <input
-                type="text"
-                value={listenTime}
-                onChange={(e) => setListenTime(e.target.value)}
-                placeholder="Type exact text from card"
-                className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none"
-              />
-            ) : (
-              <select
-                value={listenTime}
-                onChange={(e) => setListenTime(e.target.value)}
-                className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
-              >
-                <option value="">Select time of day</option>
-                {LISTEN_TIMES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            )}
           </div>
 
           <div>
@@ -172,34 +170,167 @@ export function TwinCardForm({
               Joined Spotify
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <select
-                value={joinMonth}
-                onChange={(e) => setJoinMonth(e.target.value)}
-                aria-label="Join month"
-                className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
-              >
-                <option value="">Month</option>
-                {MONTHS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={joinYear}
-                onChange={(e) => setJoinYear(e.target.value)}
-                aria-label="Join year"
-                className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
-              >
-                <option value="">Year</option>
-                {YEARS.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+              {/* Custom Month Dropdown (no native OS full-screen radio popup) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMonthOpen((v) => !v);
+                    setYearOpen(false);
+                  }}
+                  className="flex min-h-[46px] w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
+                >
+                  <span className={joinMonth ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"}>
+                    {selectedMonthLabel}
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
+                </button>
+                {monthOpen && (
+                  <div className="absolute z-30 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] p-1 shadow-2xl">
+                    {MONTHS.map((m) => (
+                      <button
+                        key={m.value}
+                        type="button"
+                        onClick={() => {
+                          setJoinMonth(String(m.value));
+                          setMonthOpen(false);
+                        }}
+                        className={`flex min-h-[38px] w-full items-center rounded-lg px-3 text-left text-xs ${
+                          joinMonth === String(m.value)
+                            ? "bg-[#ddf279] font-semibold text-[#0c0f0d]"
+                            : "text-[var(--text-primary)] hover:bg-[#242b25]"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Custom Year Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setYearOpen((v) => !v);
+                    setMonthOpen(false);
+                  }}
+                  className="flex min-h-[46px] w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
+                >
+                  <span className={joinYear ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"}>
+                    {joinYear || "Year"}
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
+                </button>
+                {yearOpen && (
+                  <div className="absolute z-30 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] p-1 shadow-2xl">
+                    {YEARS.map((y) => (
+                      <button
+                        key={y}
+                        type="button"
+                        onClick={() => {
+                          setJoinYear(String(y));
+                          setYearOpen(false);
+                        }}
+                        className={`flex min-h-[38px] w-full items-center rounded-lg px-3 text-left text-xs ${
+                          joinYear === String(y)
+                            ? "bg-[#ddf279] font-semibold text-[#0c0f0d]"
+                            : "text-[var(--text-primary)] hover:bg-[#242b25]"
+                        }`}
+                      >
+                        {y}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
+        </div>
+
+        {/* Custom Zodiac Pill Grid */}
+        <div className="mb-6">
+          <div className="mb-2 flex items-center justify-between">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">Star sign</label>
+            {zodiac && (
+              <button
+                type="button"
+                onClick={() => setZodiac("")}
+                className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {ZODIAC_SIGNS.map((sign) => {
+              const active = zodiac === sign;
+              return (
+                <button
+                  key={sign}
+                  type="button"
+                  onClick={() => setZodiac(active ? "" : sign)}
+                  className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-medium transition-all ${
+                    active
+                      ? "border-[#ddf279] bg-[#ddf279]/15 text-[#ddf279]"
+                      : "border-[var(--border-subtle)] bg-[#1c221d] text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <span className="text-sm leading-none">{ZODIAC_GLYPHS[sign]}</span>
+                  <span>{sign}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Custom Listening Time Chips */}
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
+              Usually listens
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setCustomListen((v) => !v);
+                setListenTime("");
+              }}
+              className="text-[11px] text-[#76d7ea] hover:underline"
+            >
+              {customListen ? "Use presets" : "Card says something else?"}
+            </button>
+          </div>
+          {customListen ? (
+            <input
+              type="text"
+              value={listenTime}
+              onChange={(e) => setListenTime(e.target.value)}
+              placeholder="Type exact text from card"
+              className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none"
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {LISTEN_TIMES.map((t) => {
+                const active = listenTime === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setListenTime(active ? "" : t)}
+                    className={`min-h-[40px] rounded-full border px-4 text-xs font-medium transition-all ${
+                      active
+                        ? "border-[#ddf279] bg-[#ddf279] font-semibold text-[#0c0f0d]"
+                        : "border-[var(--border-subtle)] bg-[#1c221d] text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Optional "How you're connected" slide boost */}
