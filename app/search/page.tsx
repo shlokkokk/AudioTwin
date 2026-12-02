@@ -94,15 +94,20 @@ export default function SearchPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-      <div className="mb-8 space-y-2">
+      <div className="mb-8 space-y-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#76d7ea]/30 bg-[#76d7ea]/10 px-3 py-1 text-xs font-semibold text-[#76d7ea]">
+          Step 2 of 2 • Find Your Twin
+        </div>
         <h1
           className="text-title font-bold text-[var(--text-primary)]"
           style={{ fontFamily: "var(--font-display)" }}
         >
           Search for your Audio Twin
         </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Enter at least 3 fields from your twin&rsquo;s card, including their city or join date.
+        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+          Upload <strong className="text-[var(--text-primary)]">your twin&rsquo;s</strong> Wrapped
+          screenshot below to auto-fill, or type at least 3 fields from their card (including
+          their city or join date).
         </p>
       </div>
 

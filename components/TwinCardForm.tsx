@@ -261,10 +261,10 @@ export function TwinCardForm({
                   }}
                   className="flex min-h-[46px] w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
                 >
-                  <span className={joinMonth ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"}>
+                  <span className={`truncate ${joinMonth ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"}`}>
                     {selectedMonthLabel}
                   </span>
-                  <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
                 </button>
                 {monthOpen && (
                   <div className="absolute z-30 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] p-1 shadow-2xl">
@@ -299,10 +299,10 @@ export function TwinCardForm({
                   }}
                   className="flex min-h-[46px] w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
                 >
-                  <span className={joinYear ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"}>
+                  <span className={`truncate ${joinYear ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"}`}>
                     {joinYear || "Year"}
                   </span>
-                  <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
                 </button>
                 {yearOpen && (
                   <div className="absolute z-30 mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] p-1 shadow-2xl">

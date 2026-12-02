@@ -69,15 +69,21 @@ export default function OnboardingPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6">
-      <div className="mb-8 space-y-2">
+      <div className="mb-8 space-y-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#ddf279]/30 bg-[#ddf279]/10 px-3 py-1 text-xs font-semibold text-[#ddf279]">
+          Step 1 of 2 • Your Profile
+        </div>
         <h1
           className="text-title font-bold text-[var(--text-primary)]"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          Add your own card
+          First, add your own card
         </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Enter your details exactly as your audio twin would see them on their Wrapped card.
+        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+          This page is for <strong className="text-[var(--text-primary)]">your own details</strong>{" "}
+          so your twin can match with you. Right after this (Step 2), you&rsquo;ll upload{" "}
+          <strong className="text-[var(--text-primary)]">your twin&rsquo;s</strong> Wrapped
+          screenshot to search for them.
         </p>
       </div>
 
@@ -88,7 +94,16 @@ export default function OnboardingPage() {
         isSubmitting={submitting}
         error={error}
       >
-        <div className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-5 sm:p-6">
+        <div className="space-y-5 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-5 sm:p-6">
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              How your twin reaches you
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Your handle stays hidden until you both accept a connection.
+            </p>
+          </div>
+
           <div>
             <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
               Public username (not your real name)
@@ -105,33 +120,43 @@ export default function OnboardingPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="space-y-3">
+            <div>
+              <label className="mb-2 block text-xs font-medium text-[var(--text-secondary)]">
+                Where should your twin DM you?
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {CONTACT_TYPES.map((c) => {
+                  const active = contactType === c.value;
+                  return (
+                    <button
+                      key={c.value}
+                      type="button"
+                      onClick={() => setContactType(c.value)}
+                      className={`min-h-[38px] rounded-full border px-4 text-xs font-medium transition-colors ${
+                        active
+                          ? "border-[#ddf279] bg-[#ddf279] font-semibold text-[#0c0f0d]"
+                          : "border-[var(--border-subtle)] bg-[#1c221d] text-[var(--text-secondary)] hover:bg-[#242b25]"
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Contact platform
-              </label>
-              <select
-                value={contactType}
-                onChange={(e) => setContactType(e.target.value)}
-                className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--border-focus)] focus:outline-none"
-              >
-                {CONTACT_TYPES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
-                Contact handle (revealed ONLY after you accept a match)
+                Your {CONTACT_TYPES.find((c) => c.value === contactType)?.label ?? "contact"} handle
               </label>
               <input
                 type="text"
                 maxLength={80}
                 value={contactValue}
                 onChange={(e) => setContactValue(e.target.value)}
-                placeholder="@yourhandle"
+                placeholder={
+                  CONTACT_TYPES.find((c) => c.value === contactType)?.placeholder ?? "@yourhandle"
+                }
                 className="min-h-[46px] w-full rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none"
               />
             </div>
