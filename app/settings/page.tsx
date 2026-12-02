@@ -3,9 +3,26 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { MONTHS } from "@/lib/config";
+
+interface ProfileSummary {
+  username: string;
+  age: number;
+  zodiac: string;
+  listen_time?: string | null;
+  join_month?: number | null;
+  join_year?: number | null;
+  top_genre?: string | null;
+  top_artists?: string[];
+  searchable: boolean;
+  cities?: { name: string; country_code: string } | null;
+}
 
 export default function SettingsPage() {
   const router = useRouter();
+  const [profile, setProfile] = useState<ProfileSummary | null>(null);
+  const [contact, setContact] = useState<{ type: string; value: string } | null>(null);
+  const [savedSearch, setSavedSearch] = useState<Record<string, unknown> | null>(null);
   const [searchable, setSearchable] = useState(true);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
@@ -16,8 +33,11 @@ export default function SettingsPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.profile) {
+          setProfile(d.profile);
           setSearchable(Boolean(d.profile.searchable));
         }
+        if (d?.contact) setContact(d.contact);
+        if (d?.savedSearch) setSavedSearch(d.savedSearch);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -30,7 +50,13 @@ export default function SettingsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ searchable: next }),
     });
-    setStatus(res.ok ? (next ? "Profile is visible in searches." : "Profile paused from searches.") : "Could not update.");
+    setStatus(
+      res.ok
+        ? next
+          ? "Profile is visible in searches."
+          : "Profile paused from searches."
+        : "Could not update."
+    );
   };
 
   const handleDeleteAccount = async () => {
@@ -47,6 +73,10 @@ export default function SettingsPage() {
     }
   };
 
+  const joinMonthName = profile?.join_month
+    ? MONTHS.find((m) => m.value === profile.join_month)?.label
+    : null;
+
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10 sm:px-6">
       <h1
@@ -55,6 +85,91 @@ export default function SettingsPage() {
       >
         Card &amp; Privacy Settings
       </h1>
+
+      {/* Saved Card Overview */}
+      {!loading && profile && (
+        <div className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                Your Audio Twin Card
+              </p>
+              <h2 className="mt-0.5 text-lg font-semibold text-[#ddf279]">@{profile.username}</h2>
+            </div>
+            <a
+              href="/onboarding"
+              className="rounded-full bg-[#1c221d] px-4 py-2 text-xs font-medium text-[#76d7ea] hover:bg-[#242b25]"
+            >
+              Edit card
+            </a>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs sm:grid-cols-3">
+            <div>
+              <span className="text-[var(--text-muted)]">City</span>
+              <p className="mt-0.5 font-medium text-[var(--text-primary)]">
+                {profile.cities ? `${profile.cities.name}, ${profile.cities.country_code}` : "—"}
+              </p>
+            </div>
+            <div>
+              <span className="text-[var(--text-muted)]">Age &amp; Sign</span>
+              <p className="mt-0.5 font-medium text-[var(--text-primary)]">
+                {profile.age} • {profile.zodiac}
+              </p>
+            </div>
+            <div>
+              <span className="text-[var(--text-muted)]">Usually listens</span>
+              <p className="mt-0.5 font-medium text-[var(--text-primary)]">
+                {profile.listen_time || "Skipped"}
+              </p>
+            </div>
+            <div>
+              <span className="text-[var(--text-muted)]">Joined Spotify</span>
+              <p className="mt-0.5 font-medium text-[var(--text-primary)]">
+                {joinMonthName && profile.join_year
+                  ? `${joinMonthName} ${profile.join_year}`
+                  : "Skipped"}
+              </p>
+            </div>
+            <div>
+              <span className="text-[var(--text-muted)]">Contact</span>
+              <p className="mt-0.5 font-medium text-[var(--text-primary)]">
+                {contact ? `${contact.type}: ${contact.value}` : "Not set"}
+              </p>
+            </div>
+            {profile.top_genre && (
+              <div>
+                <span className="text-[var(--text-muted)]">Top genre</span>
+                <p className="mt-0.5 font-medium text-[var(--text-primary)]">{profile.top_genre}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Latest Saved Twin Search */}
+      {!loading && savedSearch && (
+        <div className="space-y-2 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6">
+          <div className="flex items-center justify-between">
+            <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+              Saved Twin Search (Twin Radar)
+            </p>
+            <a href="/search" className="text-xs font-medium text-[#76d7ea] hover:underline">
+              Search again →
+            </a>
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {[
+              savedSearch.age ? `Age ${savedSearch.age}` : null,
+              savedSearch.zodiac ? String(savedSearch.zodiac) : null,
+              savedSearch.listenTime ? String(savedSearch.listenTime) : null,
+              savedSearch.topGenre ? String(savedSearch.topGenre) : null,
+            ]
+              .filter(Boolean)
+              .join(" • ") || "Saved criteria active"}
+          </p>
+        </div>
+      )}
 
       <div className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6">
         <div className="flex items-center justify-between gap-4">
@@ -81,10 +196,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="border-t border-[var(--border-subtle)] pt-4">
-          <a
-            href="/onboarding"
-            className="text-xs font-medium text-[#76d7ea] hover:underline"
-          >
+          <a href="/onboarding" className="text-xs font-medium text-[#76d7ea] hover:underline">
             Edit my Audio Twin card details →
           </a>
         </div>

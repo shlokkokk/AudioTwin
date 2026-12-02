@@ -16,7 +16,7 @@ export async function GET() {
 
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("*")
+      .select("*, cities(geoname_id, name, country_code, admin1, lat, lng)")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -24,7 +24,27 @@ export async function GET() {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ profile });
+    let contact: { type: string; value: string } | null = null;
+    let savedSearch: Record<string, unknown> | null = null;
+    if (profile) {
+      const { data: c } = await supabase
+        .from("contacts")
+        .select("type, value")
+        .eq("profile_id", profile.id)
+        .maybeSingle();
+      contact = c ?? null;
+
+      const { data: s } = await supabase
+        .from("saved_searches")
+        .select("criteria")
+        .eq("profile_id", profile.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      savedSearch = (s?.criteria as Record<string, unknown>) ?? null;
+    }
+
+    return NextResponse.json({ profile, contact, savedSearch });
   } catch {
     return NextResponse.json({ error: "Server not configured" }, { status: 500 });
   }

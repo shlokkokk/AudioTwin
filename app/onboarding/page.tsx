@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CONTACT_TYPES } from "@/lib/config";
 import { TwinCardForm, type TwinCardValues } from "@/components/TwinCardForm";
+import type { CityOption } from "@/components/CityAutocomplete";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -11,8 +12,50 @@ export default function OnboardingPage() {
   const [contactType, setContactType] = useState("instagram");
   const [contactValue, setContactValue] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [initialValues, setInitialValues] = useState<Partial<TwinCardValues> | undefined>(
+    undefined
+  );
+  const [formKey, setFormKey] = useState("new");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d?.profile) return;
+        const p = d.profile;
+        const cityObj: CityOption | null = p.cities
+          ? {
+              geoname_id: p.cities.geoname_id,
+              name: p.cities.name,
+              country_code: p.cities.country_code,
+              admin1: p.cities.admin1,
+              lat: p.cities.lat,
+              lng: p.cities.lng,
+            }
+          : null;
+
+        setUsername(p.username ?? "");
+        setAgeConfirmed(true);
+        if (d.contact) {
+          setContactType(d.contact.type ?? "instagram");
+          setContactValue(d.contact.value ?? "");
+        }
+        setInitialValues({
+          city: cityObj,
+          age: p.age ? String(p.age) : "",
+          zodiac: p.zodiac ?? "",
+          listenTime: p.listen_time ?? "",
+          joinMonth: p.join_month ? String(p.join_month) : "",
+          joinYear: p.join_year ? String(p.join_year) : "",
+          topGenre: p.top_genre ?? "",
+          topArtistsRaw: Array.isArray(p.top_artists) ? p.top_artists.join(", ") : "",
+        });
+        setFormKey(`edit-${p.id}`);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (values: TwinCardValues) => {
     setError(null);
@@ -88,9 +131,11 @@ export default function OnboardingPage() {
       </div>
 
       <TwinCardForm
+        key={formKey}
         mode="onboarding"
+        initialValues={initialValues}
         onSubmit={handleSubmit}
-        submitLabel="Save my card & start searching"
+        submitLabel={formKey === "new" ? "Save my card & start searching" : "Update my card"}
         isSubmitting={submitting}
         error={error}
       >
