@@ -115,7 +115,7 @@ export function ResultCard({ match, rank, onRequestSent }: ResultCardProps) {
           ) : (
             <button
               type="button"
-              disabled={status === "pending" || status === "declined"}
+              disabled={status === "pending"}
               onClick={() => setShowModal(true)}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.02] disabled:bg-[#1c221d] disabled:text-[var(--text-muted)]"
             >
@@ -123,7 +123,7 @@ export function ResultCard({ match, rank, onRequestSent }: ResultCardProps) {
               {status === "pending"
                 ? "Requested"
                 : status === "declined"
-                ? "Declined"
+                ? "Declined • Send again"
                 : "Request to connect"}
             </button>
           )}

@@ -151,6 +151,50 @@ export async function POST(request: Request) {
       );
     }
 
+    const { data: existing } = await supabase
+      .from("connections")
+      .select("id, status")
+      .eq("requester_id", me.id)
+      .eq("target_id", input.targetId)
+      .maybeSingle();
+
+    if (existing) {
+      if (existing.status === "pending") {
+        return NextResponse.json(
+          { error: "You already sent a connection request to this twin." },
+          { status: 409 }
+        );
+      }
+      if (existing.status === "accepted") {
+        return NextResponse.json(
+          { error: "You are already connected with this twin." },
+          { status: 409 }
+        );
+      }
+      if (existing.status === "blocked") {
+        return NextResponse.json({ error: "Unable to send request." }, { status: 403 });
+      }
+      if (existing.status === "declined") {
+        const admin = createAdminSupabase();
+        const { error: resetErr } = await admin
+          .from("connections")
+          .update({
+            status: "pending",
+            message: input.message,
+            shared_artists_count: input.sharedArtistsCount ?? null,
+            gifted_song: input.giftedSong ?? null,
+            created_at: new Date().toISOString(),
+            responded_at: null,
+          })
+          .eq("id", existing.id);
+
+        if (resetErr) {
+          return NextResponse.json({ error: resetErr.message }, { status: 400 });
+        }
+        return NextResponse.json({ ok: true });
+      }
+    }
+
     const { error: insertErr } = await supabase.from("connections").insert({
       requester_id: me.id,
       target_id: input.targetId,

@@ -23,23 +23,18 @@ export function LiveStatsPill() {
   if (!stats) return null;
 
   return (
-    <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-[var(--border-subtle)] bg-[#141815]/90 px-4 py-1.5 text-xs text-[var(--text-secondary)]">
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full bg-[#ddf279]" />
-        <strong className="text-[var(--text-primary)]">{stats.total_profiles}</strong> twins active
-      </span>
-      <span className="text-[var(--text-muted)]">•</span>
+    <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#141815]/90 px-3.5 py-1.5 text-xs text-[var(--text-secondary)]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[#ddf279]" />
       <span>
+        <strong className="text-[var(--text-primary)]">{stats.total_profiles}</strong> twins across{" "}
         <strong className="text-[var(--text-primary)]">{stats.total_countries}</strong> countries
+        {stats.total_connections > 0 && (
+          <>
+            {" "}
+            • <strong className="text-[#76d7ea]">{stats.total_connections}</strong> connected
+          </>
+        )}
       </span>
-      {stats.total_connections > 0 && (
-        <>
-          <span className="text-[var(--text-muted)]">•</span>
-          <span>
-            <strong className="text-[#76d7ea]">{stats.total_connections}</strong> connected
-          </span>
-        </>
-      )}
     </div>
   );
 }
