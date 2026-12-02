@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { APP_CONFIG } from "@/lib/config";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+
+const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID || "zmy17z1y0x";
 
 export const metadata: Metadata = {
   title: `${APP_CONFIG.name} — Find Your Wrapped Audio Twin`,
@@ -42,6 +45,11 @@ export default function RootLayout({
         <Navbar />
         <main className="relative flex-1">{children}</main>
         <Footer />
+        {CLARITY_ID && (
+          <Script id="ms-clarity" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${CLARITY_ID}");`}
+          </Script>
+        )}
       </body>
     </html>
   );
