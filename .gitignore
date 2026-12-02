@@ -7,3 +7,5 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 scratch/
+supabase/seed/*.txt
+supabase/seed/*.zip

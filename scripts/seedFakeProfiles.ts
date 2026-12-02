@@ -2,8 +2,13 @@
  * Seeds synthetic test profiles (including the Curepipe fixture) for local load/matching tests.
  * Never uses real people's data.
  */
+import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { LISTEN_TIMES, ZODIAC_SIGNS } from "../lib/config";
+
+if (fs.existsSync(".env.local")) {
+  process.loadEnvFile(".env.local");
+}
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
