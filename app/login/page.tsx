@@ -31,6 +31,27 @@ export default function LoginPage() {
     }
   };
 
+  const handleGoogle = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      const { error: authErr } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (authErr) {
+        setError(authErr.message);
+        setLoading(false);
+      }
+    } catch {
+      setError("Could not start Google sign-in.");
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="mx-auto flex min-h-[75dvh] w-full max-w-md flex-col justify-center px-4 py-12">
       <div className="rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6 sm:p-8">
@@ -43,22 +64,28 @@ export default function LoginPage() {
             Enter {APP_CONFIG.name}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-            Saved to your device so you can search, connect, and protect your card.
+            Start in 1 tap on this device, or use Google to sync across devices.
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={handleInstantSession}
-          className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full bg-[#ddf279] px-5 text-sm font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
-        >
-          {loading ? "Starting..." : "Continue instantly (this device)"}
-        </button>
+        <div className="space-y-3">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleInstantSession}
+            className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full bg-[#ddf279] px-5 text-sm font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+          >
+            {loading ? "Starting..." : "Continue instantly (this device)"}
+          </button>
 
-        <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[#101411] px-4 py-3 text-center text-xs text-[var(--text-muted)]">
-          Cross-device sync (Google &amp; Email sign-in) —{" "}
-          <span className="text-[#76d7ea]">coming soon</span>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleGoogle}
+            className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full border border-[var(--border-subtle)] bg-[#1c221d] px-5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[#242b25] disabled:opacity-50"
+          >
+            Continue with Google
+          </button>
         </div>
 
         {error && (

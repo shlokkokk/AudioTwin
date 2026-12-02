@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { MONTHS } from "@/lib/config";
+import { createClient } from "@/lib/supabase/client";
 
 interface ProfileSummary {
   username: string;
@@ -27,8 +28,21 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [syncedEmail, setSyncedEmail] = useState<string | null>(null);
+  const [linkingGoogle, setLinkingGoogle] = useState(false);
 
   useEffect(() => {
+    try {
+      const supabase = createClient();
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user && !data.user.is_anonymous && data.user.email) {
+          setSyncedEmail(data.user.email);
+        }
+      });
+    } catch {
+      // ignore
+    }
+
     fetch("/api/profile")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -76,6 +90,27 @@ export default function SettingsPage() {
   const joinMonthName = profile?.join_month
     ? MONTHS.find((m) => m.value === profile.join_month)?.label
     : null;
+
+  const handleLinkGoogle = async () => {
+    setLinkingGoogle(true);
+    setStatus(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.linkIdentity({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/settings`,
+        },
+      });
+      if (error) {
+        setStatus(error.message);
+        setLinkingGoogle(false);
+      }
+    } catch {
+      setStatus("Could not link Google account.");
+      setLinkingGoogle(false);
+    }
+  };
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10 sm:px-6">
@@ -170,6 +205,31 @@ export default function SettingsPage() {
           </p>
         </div>
       )}
+
+      {/* Cross-Device Google Sync */}
+      <div className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6">
+        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Cross-device sync</h2>
+        {syncedEmail ? (
+          <p className="text-xs text-[var(--text-secondary)]">
+            Synced with Google (<strong className="text-[#ddf279]">{syncedEmail}</strong>). You can
+            sign in on any phone or PC.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-md text-xs text-[var(--text-secondary)]">
+              Link Google to keep your card, connections, and Twin Radar across devices.
+            </p>
+            <button
+              type="button"
+              disabled={linkingGoogle}
+              onClick={handleLinkGoogle}
+              className="min-h-[40px] rounded-full bg-[#ddf279] px-5 text-xs font-semibold text-[#0c0f0d] disabled:opacity-50"
+            >
+              {linkingGoogle ? "Connecting..." : "Sync with Google"}
+            </button>
+          </div>
+        )}
+      </div>
 
       <div className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6">
         <div className="flex items-center justify-between gap-4">
