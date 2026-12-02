@@ -17,7 +17,10 @@ export const profileSchema = z.object({
     .trim()
     .min(3, "Username must be at least 3 characters")
     .max(20, "Username must be 20 characters or less")
-    .regex(/^[a-zA-Z0-9_.-]+$/, "Letters, numbers, underscores, dots, and hyphens only"),
+    .regex(
+      /^[a-zA-Z0-9 _.-]+$/,
+      "Username can only contain letters, numbers, spaces, underscores, dots, and hyphens"
+    ),
   age: z.coerce
     .number()
     .int()

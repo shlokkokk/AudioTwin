@@ -70,6 +70,7 @@ export default function OnboardingPage() {
 
     setSubmitting(true);
     try {
+      const cleanUsername = username.trim().replace(/^@+/, "");
       const topArtists = values.topArtistsRaw
         .split(",")
         .map((s) => s.trim())
@@ -80,7 +81,7 @@ export default function OnboardingPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username,
+          username: cleanUsername,
           age: Number(values.age),
           zodiac: values.zodiac,
           listenTime: values.listenTime || null,
