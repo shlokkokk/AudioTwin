@@ -20,6 +20,20 @@ export function Navbar() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [showBroadcast, setShowBroadcast] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && !localStorage.getItem("audiotwin_broadcast_v1")) {
+      setShowBroadcast(true);
+    }
+  }, []);
+
+  const dismissBroadcast = () => {
+    setShowBroadcast(false);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("audiotwin_broadcast_v1", "1");
+    }
+  };
   const [authState, setAuthState] = useState<{
     checked: boolean;
     signedIn: boolean;
@@ -266,6 +280,21 @@ export function Navbar() {
           )}
         </div>
       </div>
+      {showBroadcast && (
+        <div className="flex items-center justify-between gap-3 border-t border-[#76d7ea]/25 bg-[#101614] px-4 py-2 text-xs text-[#76d7ea] sm:px-6">
+          <span className="mx-auto text-center">
+            <strong>Fixed:</strong> Usernames now allow spaces &amp; Google Cross-Device Sync is live.
+          </span>
+          <button
+            type="button"
+            onClick={dismissBroadcast}
+            aria-label="Dismiss update notice"
+            className="shrink-0 rounded-full p-1 text-[#76d7ea]/80 hover:bg-[#1c221d] hover:text-[#76d7ea]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       {toast && (
         <div className="border-t border-[#ddf279]/30 bg-[#141815] px-4 py-2.5 text-center text-xs text-[#ddf279]">
           <Link href="/connections" onClick={() => setToast(null)} className="hover:underline">
