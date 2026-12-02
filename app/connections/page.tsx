@@ -18,18 +18,26 @@ interface ConnectionItem {
 
 export default function ConnectionsPage() {
   const [items, setItems] = useState<ConnectionItem[]>([]);
+  const [radarCount, setRadarCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/connect");
+      const [res, notifRes] = await Promise.all([
+        fetch("/api/connect"),
+        fetch("/api/notifications"),
+      ]);
       const data = (await res.json()) as { connections?: ConnectionItem[]; error?: string };
       if (!res.ok) {
         setError(data.error || "Sign in to view connections");
       } else {
         setItems(data.connections ?? []);
+      }
+      if (notifRes.ok) {
+        const n = (await notifRes.json()) as { radarMatchesCount?: number };
+        setRadarCount(n.radarMatchesCount ?? 0);
       }
     } catch {
       setError("Network error loading connections");
@@ -78,6 +86,25 @@ export default function ConnectionsPage() {
 
       {!loading && !error && (
         <>
+          {radarCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#76d7ea]/35 bg-[#76d7ea]/10 p-4">
+              <div>
+                <p className="text-sm font-semibold text-[#76d7ea]">
+                  Twin Radar: {radarCount} match{radarCount === 1 ? "" : "es"} found!
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Someone matching your saved search is on AudioTwin right now.
+                </p>
+              </div>
+              <a
+                href="/search"
+                className="inline-flex min-h-[38px] items-center rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d]"
+              >
+                View matches →
+              </a>
+            </div>
+          )}
+
           {/* Incoming requests */}
           <section className="space-y-3">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">

@@ -23,7 +23,8 @@ export function Navbar() {
     checked: boolean;
     signedIn: boolean;
     username: string | null;
-  }>({ checked: false, signedIn: false, username: null });
+    alertCount: number;
+  }>({ checked: false, signedIn: false, username: null, alertCount: 0 });
 
   useEffect(() => {
     let mounted = true;
@@ -38,19 +39,30 @@ export function Navbar() {
 
         if (!mounted) return;
         if (!user) {
-          setAuthState({ checked: true, signedIn: false, username: null });
+          setAuthState({ checked: true, signedIn: false, username: null, alertCount: 0 });
           return;
         }
-        const res = await fetch("/api/profile");
-        const data = res.ok ? ((await res.json()) as { profile?: { username?: string } }) : null;
+        const [profRes, notifRes] = await Promise.all([
+          fetch("/api/profile"),
+          fetch("/api/notifications"),
+        ]);
+        const data = profRes.ok
+          ? ((await profRes.json()) as { profile?: { username?: string } })
+          : null;
+        const notif = notifRes.ok
+          ? ((await notifRes.json()) as { incomingCount?: number; radarMatchesCount?: number })
+          : null;
         if (!mounted) return;
         setAuthState({
           checked: true,
           signedIn: true,
           username: data?.profile?.username ?? null,
+          alertCount: (notif?.incomingCount ?? 0) + (notif?.radarMatchesCount ?? 0),
         });
       } catch {
-        if (mounted) setAuthState({ checked: true, signedIn: false, username: null });
+        if (mounted) {
+          setAuthState({ checked: true, signedIn: false, username: null, alertCount: 0 });
+        }
       }
     };
 
@@ -130,13 +142,18 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
                   active
                     ? "bg-[#1c221d] text-[#ddf279]"
                     : "text-[var(--text-secondary)] hover:bg-[#141815] hover:text-[var(--text-primary)]"
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.href === "/connections" && authState.alertCount > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ddf279] px-1.5 text-[11px] font-bold text-[#0c0f0d]">
+                    {authState.alertCount}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -182,13 +199,18 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className={`flex min-h-[44px] items-center rounded-xl px-4 text-sm font-medium transition-colors ${
+                className={`flex min-h-[44px] items-center justify-between rounded-xl px-4 text-sm font-medium transition-colors ${
                   active
                     ? "bg-[#1c221d] text-[#ddf279]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.href === "/connections" && authState.alertCount > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ddf279] px-1.5 text-[11px] font-bold text-[#0c0f0d]">
+                    {authState.alertCount}
+                  </span>
+                )}
               </Link>
             );
           })}
