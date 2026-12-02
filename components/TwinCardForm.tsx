@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { HelpCircle, ChevronDown } from "lucide-react";
+import { HelpCircle, ChevronDown, ImageUp, Loader2, CheckCircle2 } from "lucide-react";
 import { APP_CONFIG, LISTEN_TIMES, MONTHS, ZODIAC_SIGNS } from "@/lib/config";
+import { parseTwinCardText } from "@/lib/ocr/parseTwinCard";
 import { CityAutocomplete, type CityOption } from "./CityAutocomplete";
 import { TwinOrb } from "./TwinOrb";
 
@@ -70,6 +71,51 @@ export function TwinCardForm({
   const [showHelp, setShowHelp] = useState(false);
   const [monthOpen, setMonthOpen] = useState(false);
   const [yearOpen, setYearOpen] = useState(false);
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrStatus, setOcrStatus] = useState<string | null>(null);
+
+  const handleScreenshotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setOcrLoading(true);
+    setOcrStatus(null);
+    try {
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker("eng");
+      const {
+        data: { text },
+      } = await worker.recognize(file);
+      await worker.terminate();
+
+      const parsed = parseTwinCardText(text);
+      if (parsed.age) setAge(parsed.age);
+      if (parsed.zodiac) setZodiac(parsed.zodiac);
+      if (parsed.listenTime) {
+        setCustomListen(false);
+        setListenTime(parsed.listenTime);
+      }
+      if (parsed.joinMonth) setJoinMonth(parsed.joinMonth);
+      if (parsed.joinYear) setJoinYear(parsed.joinYear);
+      if (parsed.topGenre) setTopGenre(parsed.topGenre);
+
+      if (parsed.cityQuery) {
+        const res = await fetch(`/api/cities?q=${encodeURIComponent(parsed.cityQuery)}`);
+        if (res.ok) {
+          const data = (await res.json()) as { cities: CityOption[] };
+          if (data.cities?.[0]) {
+            setCity(data.cities[0]);
+          }
+        }
+      }
+
+      setOcrStatus("Auto-filled from your screenshot — double-check the fields below!");
+    } catch {
+      setOcrStatus("Could not read text clearly. You can still enter fields manually below.");
+    } finally {
+      setOcrLoading(false);
+      e.target.value = "";
+    }
+  };
 
   const selectedMonthLabel =
     MONTHS.find((m) => String(m.value) === joinMonth)?.label ?? "Month";
@@ -141,6 +187,41 @@ export function TwinCardForm({
         )}
 
         {/* City */}
+        {mode === "search" && (
+          <div className="mb-6">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#ddf279]/35 bg-[#101513] px-4 py-4 text-center transition-colors hover:border-[#ddf279]/70 hover:bg-[#171d19]">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleScreenshotUpload}
+                className="sr-only"
+              />
+              {ocrLoading ? (
+                <div className="flex items-center gap-2 text-xs font-medium text-[#ddf279]">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Reading your Wrapped screenshot locally...</span>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#ddf279]">
+                    <ImageUp className="h-4 w-4" />
+                    <span>Upload Twin Card Screenshot (Auto-Fill)</span>
+                  </div>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Processed on your device • or type manually below
+                  </span>
+                </>
+              )}
+            </label>
+            {ocrStatus && (
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-[#76d7ea]">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span>{ocrStatus}</span>
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="mb-6">
           <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
             City {mode === "search" ? "(or nearby)" : ""}
