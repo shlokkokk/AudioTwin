@@ -66,7 +66,7 @@ export function TwinCardForm({
   const [joinYear, setJoinYear] = useState(initialValues?.joinYear ?? "");
   const [topGenre, setTopGenre] = useState(initialValues?.topGenre ?? "");
   const [topArtistsRaw, setTopArtistsRaw] = useState(initialValues?.topArtistsRaw ?? "");
-  const [looseMode, setLooseMode] = useState(false);
+  const [looseMode, setLooseMode] = useState(true);
 
   const [showHelp, setShowHelp] = useState(false);
   const [monthOpen, setMonthOpen] = useState(false);
