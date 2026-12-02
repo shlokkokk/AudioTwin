@@ -18,12 +18,27 @@ interface CityAutocompleteProps {
   placeholder?: string;
 }
 
+const regionNames =
+  typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["en"], { type: "region" })
+    : null;
+
+function formatCountry(code: string): string {
+  try {
+    return regionNames?.of(code.toUpperCase()) ?? code.toUpperCase();
+  } catch {
+    return code.toUpperCase();
+  }
+}
+
 export function CityAutocomplete({
   value,
   onChange,
   placeholder = "e.g. Port Louis, Mumbai, London",
 }: CityAutocompleteProps) {
-  const [query, setQuery] = useState(value ? `${value.name}, ${value.country_code}` : "");
+  const [query, setQuery] = useState(
+    value ? `${value.name}, ${formatCountry(value.country_code)}` : ""
+  );
   const [results, setResults] = useState<CityOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -31,7 +46,7 @@ export function CityAutocomplete({
 
   useEffect(() => {
     if (value) {
-      setQuery(`${value.name}, ${value.country_code}`);
+      setQuery(`${value.name}, ${formatCountry(value.country_code)}`);
     }
   }, [value]);
 
@@ -53,7 +68,7 @@ export function CityAutocomplete({
     }
 
     // Avoid refetching if query matches selected city label
-    if (value && trimmed === `${value.name}, ${value.country_code}`) {
+    if (value && trimmed === `${value.name}, ${formatCountry(value.country_code)}`) {
       return;
     }
 
@@ -106,16 +121,16 @@ export function CityAutocomplete({
                 type="button"
                 onClick={() => {
                   onChange(city);
-                  setQuery(`${city.name}, ${city.country_code}`);
+                  setQuery(`${city.name}, ${formatCountry(city.country_code)}`);
                   setOpen(false);
                 }}
                 className="flex min-h-[42px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[#242b25]"
               >
                 <span>
                   {city.name}
-                  {city.admin1 ? (
-                    <span className="text-[var(--text-muted)]">, {city.admin1}</span>
-                  ) : null}
+                  <span className="text-[var(--text-muted)]">
+                    , {formatCountry(city.country_code)}
+                  </span>
                 </span>
                 <span className="rounded bg-[#141815] px-2 py-0.5 text-xs font-medium text-[#ddf279]">
                   {city.country_code}
