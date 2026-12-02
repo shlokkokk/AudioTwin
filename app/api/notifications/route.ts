@@ -28,6 +28,12 @@ export async function GET() {
       .eq("target_id", me.id)
       .eq("status", "pending");
 
+    const { count: acceptedCount } = await supabase
+      .from("connections")
+      .select("id", { count: "exact", head: true })
+      .eq("requester_id", me.id)
+      .eq("status", "accepted");
+
     // Check latest saved search for matches
     let radarMatchesCount = 0;
     const { data: saved } = await supabase
@@ -58,9 +64,10 @@ export async function GET() {
 
     return NextResponse.json({
       incomingCount: incomingCount ?? 0,
+      acceptedCount: acceptedCount ?? 0,
       radarMatchesCount,
     });
   } catch {
-    return NextResponse.json({ incomingCount: 0, radarMatchesCount: 0 });
+    return NextResponse.json({ incomingCount: 0, acceptedCount: 0, radarMatchesCount: 0 });
   }
 }

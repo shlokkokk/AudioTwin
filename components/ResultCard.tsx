@@ -26,8 +26,10 @@ export function ResultCard({ match, rank, onRequestSent }: ResultCardProps) {
   const [sharedArtistsCount, setSharedArtistsCount] = useState("");
   const [giftedSong, setGiftedSong] = useState("");
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(match.connectionStatus === "pending");
   const [error, setError] = useState<string | null>(null);
+
+  const status = sent ? "pending" : match.connectionStatus ?? null;
 
   const handleConnect = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,15 +105,28 @@ export function ResultCard({ match, rank, onRequestSent }: ResultCardProps) {
             <ShieldAlert className="h-4 w-4" />
           </a>
 
-          <button
-            type="button"
-            disabled={sent}
-            onClick={() => setShowModal(true)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.02] disabled:bg-[#1c221d] disabled:text-[var(--text-muted)]"
-          >
-            <Send className="h-3.5 w-3.5" />
-            {sent ? "Requested" : "Request to connect"}
-          </button>
+          {status === "accepted" ? (
+            <a
+              href="/connections"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d]"
+            >
+              Connected →
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled={status === "pending" || status === "declined"}
+              onClick={() => setShowModal(true)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.02] disabled:bg-[#1c221d] disabled:text-[var(--text-muted)]"
+            >
+              <Send className="h-3.5 w-3.5" />
+              {status === "pending"
+                ? "Requested"
+                : status === "declined"
+                ? "Declined"
+                : "Request to connect"}
+            </button>
+          )}
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bell, Share2 } from "lucide-react";
 import { TwinCardForm, type TwinCardValues } from "@/components/TwinCardForm";
 import { ResultCard } from "@/components/ResultCard";
@@ -14,6 +14,37 @@ export default function SearchPage() {
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const resultsRef = useRef<HTMLElement | null>(null);
+
+  // Live-sync connection status (pending -> accepted/declined) while viewing results
+  useEffect(() => {
+    if (!results || results.length === 0) return;
+    const syncStatuses = async () => {
+      try {
+        const res = await fetch("/api/connect");
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          connections?: Array<{ otherProfileId: string; status: string }>;
+        };
+        const map = new Map<string, string>();
+        for (const c of data.connections ?? []) {
+          map.set(c.otherProfileId, c.status);
+        }
+        setResults((prev) =>
+          prev
+            ? prev.map((m) => ({
+                ...m,
+                connectionStatus:
+                  (map.get(m.id) as ScoredMatch["connectionStatus"]) ?? m.connectionStatus,
+              }))
+            : prev
+        );
+      } catch {
+        // ignore transient polling error
+      }
+    };
+    const timer = setInterval(syncStatuses, 10_000);
+    return () => clearInterval(timer);
+  }, [results?.length]);
 
   const handleSearch = async (
     values: TwinCardValues,

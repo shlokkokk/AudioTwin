@@ -72,6 +72,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const statusByOtherId = new Map<string, string>();
+    if (me && data && data.length > 0) {
+      const { data: conns } = await supabase
+        .from("connections")
+        .select("requester_id, target_id, status")
+        .or(`requester_id.eq.${me.id},target_id.eq.${me.id}`);
+      for (const c of conns ?? []) {
+        const otherId = c.requester_id === me.id ? c.target_id : c.requester_id;
+        statusByOtherId.set(otherId, c.status);
+      }
+    }
+
     const results = (data ?? []).map((row: {
       id: string;
       username: string;
@@ -86,6 +104,7 @@ export async function POST(request: Request) {
       label: row.label,
       matchedFields: row.matched_fields,
       distanceKm: row.distance_km ?? undefined,
+      connectionStatus: statusByOtherId.get(row.id) ?? null,
     }));
 
     await supabase.from("search_log").insert({

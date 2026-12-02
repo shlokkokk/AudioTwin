@@ -19,6 +19,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [authState, setAuthState] = useState<{
     checked: boolean;
     signedIn: boolean;
@@ -50,10 +51,17 @@ export function Navbar() {
           ? ((await profRes.json()) as { profile?: { username?: string } })
           : null;
         const notif = notifRes.ok
-          ? ((await notifRes.json()) as { incomingCount?: number; radarMatchesCount?: number })
+          ? ((await notifRes.json()) as {
+              incomingCount?: number;
+              acceptedCount?: number;
+              radarMatchesCount?: number;
+            })
           : null;
         if (!mounted) return;
-        const totalAlerts = (notif?.incomingCount ?? 0) + (notif?.radarMatchesCount ?? 0);
+        const totalAlerts =
+          (notif?.incomingCount ?? 0) +
+          (notif?.acceptedCount ?? 0) +
+          (notif?.radarMatchesCount ?? 0);
         setAuthState({
           checked: true,
           signedIn: true,
@@ -61,21 +69,23 @@ export function Navbar() {
           alertCount: totalAlerts,
         });
 
-        // Fire browser notification if alert count increased and permission is granted
-        if (
-          typeof window !== "undefined" &&
-          "Notification" in window &&
-          Notification.permission === "granted"
-        ) {
+        if (typeof window !== "undefined") {
           const prev = Number(localStorage.getItem("audiotwin_last_alerts") ?? "0");
           if (totalAlerts > prev) {
-            const n = new Notification("AudioTwin — New Twin Activity", {
-              body: `You have ${totalAlerts} new connection request or Twin Radar match.`,
-            });
-            n.onclick = () => {
-              window.focus();
-              router.push("/connections");
-            };
+            const msg = "New twin request, acceptance, or Twin Radar match!";
+            setToast(msg);
+            setTimeout(() => setToast(null), 6000);
+            if ("Notification" in window && Notification.permission === "granted") {
+              try {
+                const n = new Notification("AudioTwin — New Twin Activity", { body: msg });
+                n.onclick = () => {
+                  window.focus();
+                  router.push("/connections");
+                };
+              } catch {
+                // Some mobile browsers require ServiceWorker; in-app toast handles it
+              }
+            }
           }
           localStorage.setItem("audiotwin_last_alerts", String(totalAlerts));
         }
@@ -90,7 +100,7 @@ export function Navbar() {
 
     const poll = setInterval(() => {
       loadAuth();
-    }, 60_000);
+    }, 10_000);
 
     try {
       const supabase = createClient();
@@ -254,6 +264,13 @@ export function Navbar() {
           )}
         </div>
       </div>
+      {toast && (
+        <div className="border-t border-[#ddf279]/30 bg-[#141815] px-4 py-2.5 text-center text-xs text-[#ddf279]">
+          <Link href="/connections" onClick={() => setToast(null)} className="hover:underline">
+            {toast} Tap to view →
+          </Link>
+        </div>
+      )}
     </header>
   );
 }
