@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ShieldAlert, Sparkles, Send } from "lucide-react";
+import { ShieldAlert, Send } from "lucide-react";
 import type { ScoredMatch } from "@/lib/matching/score";
 
 const FIELD_LABELS: Record<string, string> = {
@@ -73,13 +73,17 @@ export function ResultCard({ match, rank, onRequestSent }: ResultCardProps) {
             )}
             <h3 className="text-lg font-semibold text-[var(--text-primary)]">@{match.username}</h3>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                 match.label === "Strong"
                   ? "bg-[#ddf279]/15 text-[#ddf279]"
                   : "bg-[#76d7ea]/15 text-[#76d7ea]"
               }`}
             >
-              <Sparkles className="h-3 w-3" />
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  match.label === "Strong" ? "bg-[#ddf279]" : "bg-[#76d7ea]"
+                }`}
+              />
               {match.label} • {matchPct}%
             </span>
           </div>

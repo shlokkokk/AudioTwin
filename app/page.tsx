@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Lock, Radio, Sparkles } from "lucide-react";
+import { ArrowRight, Lock, Radio, ShieldCheck } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { ThermalGlobe } from "@/components/ThermalGlobe";
 import { TwinOrb } from "@/components/TwinOrb";
@@ -56,7 +56,7 @@ export default function HomePage() {
               No public directory
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-[#ddf279]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#ddf279]" />
               Handles hidden until mutual accept
             </span>
             <span>18+ only</span>

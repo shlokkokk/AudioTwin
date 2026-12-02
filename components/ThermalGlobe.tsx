@@ -52,7 +52,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   float fbm(vec3 p) {
     float v = 0.0;
     float a = 0.5;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 3; i++) {
       v += a * noise(p);
       p = p * 2.04 + vec3(0.13, 0.27, 0.09);
       a *= 0.5;
@@ -63,8 +63,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec3 p = normalize(vPosition);
     float continent = fbm(p * 2.5 + vec3(0.0, uTime * 0.03, 0.0));
-    float detail = fbm(p * 6.2 - vec3(uTime * 0.02, 0.0, 0.0));
-    float h = continent * 0.78 + detail * 0.22;
+    float detail = noise(p * 5.8 - vec3(uTime * 0.02, 0.0, 0.0));
+    float h = continent * 0.8 + detail * 0.2;
 
     // Deep obsidian ocean
     vec3 ocean = vec3(0.045, 0.055, 0.05);
@@ -113,7 +113,7 @@ export function ThermalGlobe({ className = "" }: { className?: string }) {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
     container.appendChild(renderer.domElement);
 
@@ -121,7 +121,7 @@ export function ThermalGlobe({ className = "" }: { className?: string }) {
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
     camera.position.z = 3.25;
 
-    const geometry = new THREE.SphereGeometry(1, 64, 64);
+    const geometry = new THREE.SphereGeometry(1, 40, 40);
     const uniforms = {
       uTime: { value: 0 },
     };

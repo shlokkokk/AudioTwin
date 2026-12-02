@@ -29,7 +29,7 @@ export function Navbar() {
     let mounted = true;
     let unsubscribe: (() => void) | undefined;
 
-    const syncAuth = async () => {
+    const loadAuth = async () => {
       try {
         const supabase = createClient();
         const {
@@ -39,27 +39,35 @@ export function Navbar() {
         if (!mounted) return;
         if (!user) {
           setAuthState({ checked: true, signedIn: false, username: null });
-        } else {
-          const res = await fetch("/api/profile");
-          const data = res.ok ? ((await res.json()) as { profile?: { username?: string } }) : null;
-          if (!mounted) return;
-          setAuthState({
-            checked: true,
-            signedIn: true,
-            username: data?.profile?.username ?? null,
-          });
+          return;
         }
-
-        const { data: sub } = supabase.auth.onAuthStateChange(() => {
-          syncAuth();
+        const res = await fetch("/api/profile");
+        const data = res.ok ? ((await res.json()) as { profile?: { username?: string } }) : null;
+        if (!mounted) return;
+        setAuthState({
+          checked: true,
+          signedIn: true,
+          username: data?.profile?.username ?? null,
         });
-        unsubscribe = () => sub.subscription.unsubscribe();
       } catch {
         if (mounted) setAuthState({ checked: true, signedIn: false, username: null });
       }
     };
 
-    syncAuth();
+    loadAuth();
+
+    try {
+      const supabase = createClient();
+      const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+          loadAuth();
+        }
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
+    } catch {
+      // ignore when env missing
+    }
+
     return () => {
       mounted = false;
       unsubscribe?.();
