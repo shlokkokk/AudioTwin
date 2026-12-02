@@ -71,14 +71,22 @@ export function TwinCardForm({
   const [showHelp, setShowHelp] = useState(false);
   const [monthOpen, setMonthOpen] = useState(false);
   const [yearOpen, setYearOpen] = useState(false);
-  const [ocrLoading, setOcrLoading] = useState(false);
-  const [ocrStatus, setOcrStatus] = useState<string | null>(null);
+  const [loadingSlot, setLoadingSlot] = useState<"info" | "connected" | null>(null);
+  const [slotStatus, setSlotStatus] = useState<{
+    info: { state: "idle" | "done" | "warn"; note?: string };
+    connected: { state: "idle" | "done" | "warn"; note?: string };
+  }>({
+    info: { state: "idle" },
+    connected: { state: "idle" },
+  });
 
-  const handleScreenshotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleScreenshotUpload = async (
+    slot: "info" | "connected",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setOcrLoading(true);
-    setOcrStatus(null);
+    setLoadingSlot(slot);
     try {
       const { createWorker } = await import("tesseract.js");
       const worker = await createWorker("eng");
@@ -88,6 +96,16 @@ export function TwinCardForm({
       await worker.terminate();
 
       const parsed = parseTwinCardText(text);
+      const hasInfo = Boolean(
+        parsed.cityQuery ||
+          parsed.age ||
+          parsed.zodiac ||
+          parsed.listenTime ||
+          (parsed.joinMonth && parsed.joinYear)
+      );
+      const hasConnected = Boolean(parsed.topGenre || parsed.topArtists?.length);
+
+      // Always apply any detected fields so nothing is wasted
       if (parsed.age) setAge(parsed.age);
       if (parsed.zodiac) setZodiac(parsed.zodiac);
       if (parsed.listenTime) {
@@ -118,11 +136,64 @@ export function TwinCardForm({
         }
       }
 
-      setOcrStatus("Auto-filled from your screenshot — double-check the fields below!");
+      if (slot === "info") {
+        if (hasInfo) {
+          const parts = [parsed.cityQuery, parsed.age ? `Age ${parsed.age}` : null, parsed.zodiac]
+            .filter(Boolean)
+            .join(" • ");
+          setSlotStatus((prev) => ({
+            ...prev,
+            info: { state: "done", note: parts || "Fields auto-filled" },
+          }));
+        } else if (hasConnected) {
+          setSlotStatus((prev) => ({
+            ...prev,
+            info: {
+              state: "warn",
+              note: "Wrong slide — that looks like 'How you're connected' (we still filled genre/artists!).",
+            },
+          }));
+        } else {
+          setSlotStatus((prev) => ({
+            ...prev,
+            info: {
+              state: "warn",
+              note: "Couldn't read twin info — upload the 'Your audio twin is close to...' slide.",
+            },
+          }));
+        }
+      } else {
+        if (hasConnected) {
+          const parts = [parsed.topGenre, ...(parsed.topArtists ?? [])].filter(Boolean).join(" • ");
+          setSlotStatus((prev) => ({
+            ...prev,
+            connected: { state: "done", note: parts || "Genre & artists auto-filled" },
+          }));
+        } else if (hasInfo) {
+          setSlotStatus((prev) => ({
+            ...prev,
+            connected: {
+              state: "warn",
+              note: "Wrong slide — that looks like the twin info slide (we still filled those fields!).",
+            },
+          }));
+        } else {
+          setSlotStatus((prev) => ({
+            ...prev,
+            connected: {
+              state: "warn",
+              note: "Couldn't read genre/artists — upload the 'How you're connected' slide.",
+            },
+          }));
+        }
+      }
     } catch {
-      setOcrStatus("Could not read text clearly. You can still enter fields manually below.");
+      setSlotStatus((prev) => ({
+        ...prev,
+        [slot]: { state: "warn", note: "Could not read image. You can still type below." },
+      }));
     } finally {
-      setOcrLoading(false);
+      setLoadingSlot(null);
       e.target.value = "";
     }
   };
@@ -200,57 +271,101 @@ export function TwinCardForm({
         <div className="mb-6">
           <div className={`grid grid-cols-1 gap-3 ${mode === "search" ? "sm:grid-cols-2" : ""}`}>
             {mode === "search" && (
-              <label className="flex cursor-pointer flex-col items-start justify-center gap-1.5 rounded-2xl border border-dashed border-[#ddf279]/35 bg-[#101513] p-4 text-left transition-colors hover:border-[#ddf279]/70 hover:bg-[#171d19]">
+              <label
+                className={`flex cursor-pointer flex-col items-start justify-center gap-1.5 rounded-2xl border p-4 text-left transition-colors ${
+                  slotStatus.info.state === "done"
+                    ? "border-solid border-[#ddf279]/60 bg-[#ddf279]/10"
+                    : slotStatus.info.state === "warn"
+                    ? "border-dashed border-[#f27d52]/60 bg-[#f27d52]/10"
+                    : "border-dashed border-[#ddf279]/35 bg-[#101513] hover:border-[#ddf279]/70 hover:bg-[#171d19]"
+                }`}
+              >
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={handleScreenshotUpload}
+                  onChange={(e) => handleScreenshotUpload("info", e)}
                   className="sr-only"
                 />
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#ddf279]">
-                  {ocrLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <ImageUp className="h-4 w-4" />
+                <div className="flex w-full items-center justify-between gap-2 text-xs font-semibold text-[#ddf279]">
+                  <span className="flex items-center gap-2">
+                    {loadingSlot === "info" ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : slotStatus.info.state === "done" ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : (
+                      <ImageUp className="h-4 w-4" />
+                    )}
+                    <span>1. Twin&rsquo;s Info Slide</span>
+                  </span>
+                  {slotStatus.info.state !== "idle" && (
+                    <span className="text-[10px] font-medium underline opacity-80">Re-upload</span>
                   )}
-                  <span>1. Twin&rsquo;s Info Slide</span>
                 </div>
-                <span className="text-[11px] leading-snug text-[var(--text-muted)]">
-                  Upload the <strong className="text-[var(--text-secondary)]">&ldquo;Your audio twin is close to…&rdquo;</strong> screenshot (city, age, star sign, join date).
+                <span className="text-[11px] leading-snug text-[var(--text-secondary)]">
+                  {slotStatus.info.note ? (
+                    slotStatus.info.note
+                  ) : (
+                    <>
+                      Upload the{" "}
+                      <strong className="text-[var(--text-primary)]">
+                        &ldquo;Your audio twin is close to…&rdquo;
+                      </strong>{" "}
+                      screenshot (city, age, star sign, join date).
+                    </>
+                  )}
                 </span>
               </label>
             )}
 
-            <label className="flex cursor-pointer flex-col items-start justify-center gap-1.5 rounded-2xl border border-dashed border-[#76d7ea]/35 bg-[#101513] p-4 text-left transition-colors hover:border-[#76d7ea]/70 hover:bg-[#171d19]">
+            <label
+              className={`flex cursor-pointer flex-col items-start justify-center gap-1.5 rounded-2xl border p-4 text-left transition-colors ${
+                slotStatus.connected.state === "done"
+                  ? "border-solid border-[#76d7ea]/60 bg-[#76d7ea]/10"
+                  : slotStatus.connected.state === "warn"
+                  ? "border-dashed border-[#f27d52]/60 bg-[#f27d52]/10"
+                  : "border-dashed border-[#76d7ea]/35 bg-[#101513] hover:border-[#76d7ea]/70 hover:bg-[#171d19]"
+              }`}
+            >
               <input
                 type="file"
                 accept="image/*"
-                onChange={handleScreenshotUpload}
+                onChange={(e) => handleScreenshotUpload("connected", e)}
                 className="sr-only"
               />
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#76d7ea]">
-                {ocrLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ImageUp className="h-4 w-4" />
-                )}
-                <span>
-                  {mode === "search"
-                    ? "2. How You're Connected Slide"
-                    : "Auto-fill Genre & Artists (Optional)"}
+              <div className="flex w-full items-center justify-between gap-2 text-xs font-semibold text-[#76d7ea]">
+                <span className="flex items-center gap-2">
+                  {loadingSlot === "connected" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : slotStatus.connected.state === "done" ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : (
+                    <ImageUp className="h-4 w-4" />
+                  )}
+                  <span>
+                    {mode === "search"
+                      ? "2. How You're Connected Slide"
+                      : "Auto-fill Genre & Artists (Optional)"}
+                  </span>
                 </span>
+                {slotStatus.connected.state !== "idle" && (
+                  <span className="text-[10px] font-medium underline opacity-80">Re-upload</span>
+                )}
               </div>
-              <span className="text-[11px] leading-snug text-[var(--text-muted)]">
-                Upload the <strong className="text-[var(--text-secondary)]">&ldquo;How you&rsquo;re connected&rdquo;</strong> screenshot (extracts shared top genre &amp; artists).
+              <span className="text-[11px] leading-snug text-[var(--text-secondary)]">
+                {slotStatus.connected.note ? (
+                  slotStatus.connected.note
+                ) : (
+                  <>
+                    Upload the{" "}
+                    <strong className="text-[var(--text-primary)]">
+                      &ldquo;How you&rsquo;re connected&rdquo;
+                    </strong>{" "}
+                    screenshot (extracts shared top genre &amp; artists).
+                  </>
+                )}
               </span>
             </label>
           </div>
-          {ocrStatus && (
-            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-xs text-[#76d7ea]">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              <span>{ocrStatus}</span>
-            </p>
-          )}
         </div>
 
         <div className="mb-6">
