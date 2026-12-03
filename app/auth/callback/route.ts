@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { dbQuery } from "@/lib/db/pool";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -19,13 +20,12 @@ export async function GET(request: Request) {
       } = await supabase.auth.getUser();
 
       if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        const rows = await dbQuery<{ id: string }>(
+          "select id from public.profiles where user_id = $1 limit 1",
+          [user.id]
+        );
 
-        return NextResponse.redirect(`${origin}${profile ? "/search" : "/onboarding"}`);
+        return NextResponse.redirect(`${origin}${rows.length > 0 ? "/search" : "/onboarding"}`);
       }
     }
   }
