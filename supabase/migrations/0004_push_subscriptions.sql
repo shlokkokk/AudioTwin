@@ -30,3 +30,6 @@ create policy "Users can update own push subscriptions"
 create policy "Users can delete own push subscriptions"
   on public.push_subscriptions for delete
   using (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+grant all on public.push_subscriptions to service_role;

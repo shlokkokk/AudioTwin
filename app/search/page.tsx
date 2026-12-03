@@ -151,7 +151,28 @@ export default function SearchPage() {
         errorLink={errorLink}
       />
 
-      {results !== null && (
+      {searching && (
+        <section className="mt-10 space-y-4" aria-busy="true" aria-label="Searching for matches">
+          <div className="h-6 w-44 animate-pulse rounded-md bg-[#1c221d]" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[#141815] p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="h-5 w-28 animate-pulse rounded bg-[#1c221d]" />
+                  <div className="h-6 w-16 animate-pulse rounded-full bg-[#1c221d]" />
+                </div>
+                <div className="h-3 w-2/3 animate-pulse rounded bg-[#1c221d]" />
+                <div className="h-10 w-full animate-pulse rounded-full bg-[#1c221d]" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!searching && results !== null && (
         <section ref={resultsRef} className="mt-10 scroll-mt-20 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>

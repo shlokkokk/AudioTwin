@@ -212,7 +212,7 @@ export function Navbar() {
               </Link>
             );
           })}
-          {authState.checked && (
+          {authState.checked ? (
             <Link
               href={ctaHref}
               className={`ml-2 rounded-full px-4 py-2 text-sm font-semibold transition-transform hover:scale-[1.02] active:scale-[0.98] ${
@@ -223,6 +223,11 @@ export function Navbar() {
             >
               {ctaLabel}
             </Link>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="ml-2 h-9 w-24 animate-pulse rounded-full bg-[#1c221d]"
+            />
           )}
         </nav>
 

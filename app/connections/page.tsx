@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Check, X, Ban, Music2, Bell } from "lucide-react";
 import { requestAndSubscribePush, syncPushSubscription } from "@/lib/push/subscribeClient";
 
@@ -23,6 +24,7 @@ export default function ConnectionsPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorLink, setErrorLink] = useState<{ href: string; label: string } | null>(null);
   const [notifPerm, setNotifPerm] = useState<string>("unsupported");
 
   useEffect(() => {
@@ -53,8 +55,20 @@ export default function ConnectionsPage() {
       ]);
       const data = (await res.json()) as { connections?: ConnectionItem[]; error?: string };
       if (!res.ok) {
-        setError(data.error || "Sign in to view connections");
+        const msg = data.error || "Sign in to view connections";
+        if (res.status === 401 || msg.toLowerCase().includes("sign in")) {
+          setError("Log in first to view incoming twin requests and accepted connections.");
+          setErrorLink({ href: "/login", label: "Log in free →" });
+        } else if (msg.toLowerCase().includes("complete your profile")) {
+          setError("Add your own Audio Twin card first so twins can find you and send requests.");
+          setErrorLink({ href: "/onboarding", label: "Add your card →" });
+        } else {
+          setError(msg);
+          setErrorLink(null);
+        }
       } else {
+        setError(null);
+        setErrorLink(null);
         setItems(data.connections ?? []);
       }
       if (notifRes.ok) {
@@ -123,12 +137,42 @@ export default function ConnectionsPage() {
         )}
       </div>
 
-      {loading && <p className="text-sm text-[var(--text-muted)]">Loading connections...</p>}
-      {error && (
-        <p className="rounded-xl border border-[var(--border-subtle)] bg-[#141815] p-4 text-sm text-[#f27d52]">
-          {error}
-        </p>
+      {loading && (
+        <div className="space-y-4" aria-busy="true" aria-label="Loading connections">
+          {[0, 1].map((i) => (
+            <div
+              key={i}
+              className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[#141815] p-5"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="h-4 w-32 animate-pulse rounded-md bg-[#1c221d]" />
+                <div className="h-6 w-20 animate-pulse rounded-full bg-[#1c221d]" />
+              </div>
+              <div className="h-3 w-3/4 animate-pulse rounded-md bg-[#1c221d]" />
+              <div className="flex gap-2 pt-1">
+                <div className="h-9 w-24 animate-pulse rounded-full bg-[#1c221d]" />
+                <div className="h-9 w-24 animate-pulse rounded-full bg-[#1c221d]" />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
+      {error &&
+        (errorLink ? (
+          <Link
+            href={errorLink.href}
+            className="flex flex-col gap-3 rounded-xl border border-[#f27d52]/50 bg-[#f27d52]/15 px-4 py-3.5 text-sm text-[#f27d52] transition-colors hover:bg-[#f27d52]/25 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span className="leading-snug">{error}</span>
+            <span className="inline-flex w-full shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#ddf279] px-4 py-2 text-xs font-semibold text-[#0c0f0d] sm:w-auto sm:py-1.5">
+              {errorLink.label}
+            </span>
+          </Link>
+        ) : (
+          <p className="rounded-xl border border-[var(--border-subtle)] bg-[#141815] p-4 text-sm text-[#f27d52]">
+            {error}
+          </p>
+        ))}
 
       {!loading && !error && (
         <>

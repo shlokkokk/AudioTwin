@@ -129,7 +129,30 @@ export default function SettingsPage() {
       </h1>
 
       {/* Saved Card Overview */}
-      {!loading && profile && (
+      {loading ? (
+        <div
+          aria-busy="true"
+          aria-label="Loading your card"
+          className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6"
+        >
+          <div className="flex items-center justify-between">
+            <div className="space-y-2">
+              <div className="h-3 w-28 animate-pulse rounded bg-[#1c221d]" />
+              <div className="h-5 w-36 animate-pulse rounded bg-[#1c221d]" />
+            </div>
+            <div className="h-8 w-20 animate-pulse rounded-full bg-[#1c221d]" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="space-y-1.5">
+                <div className="h-2.5 w-14 animate-pulse rounded bg-[#1c221d]" />
+                <div className="h-4 w-24 animate-pulse rounded bg-[#1c221d]" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        profile && (
         <div className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-6">
           <div className="flex items-center justify-between">
             <div>
@@ -187,6 +210,7 @@ export default function SettingsPage() {
             )}
           </div>
         </div>
+        )
       )}
 
       {/* Latest Saved Twin Search */}
