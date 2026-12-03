@@ -13,6 +13,7 @@ export default function OnboardingPage() {
   const [contactType, setContactType] = useState("instagram");
   const [contactValue, setContactValue] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [searchable, setSearchable] = useState(true);
   const [initialValues, setInitialValues] = useState<Partial<TwinCardValues> | undefined>(
     undefined
   );
@@ -41,6 +42,7 @@ export default function OnboardingPage() {
           : null;
 
         setUsername(p.username ?? "");
+        if (typeof p.searchable === "boolean") setSearchable(p.searchable);
         setAgeConfirmed(true);
         if (d.contact) {
           setContactType(d.contact.type ?? "instagram");
@@ -105,7 +107,7 @@ export default function OnboardingPage() {
           cityId: values.city.geoname_id,
           topGenre: values.topGenre || null,
           topArtists,
-          searchable: true,
+          searchable,
           ageConfirmed: true,
           contactType: contactValue.trim() ? contactType : null,
           contactValue: contactValue.trim() || null,

@@ -51,7 +51,7 @@ export default function ConnectionsPage() {
     try {
       const [res, notifRes] = await Promise.all([
         fetch("/api/connect"),
-        fetch("/api/notifications"),
+        fetch("/api/notifications?radar=1"),
       ]);
       const data = (await res.json()) as { connections?: ConnectionItem[]; error?: string };
       if (!res.ok) {
