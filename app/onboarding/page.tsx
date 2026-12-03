@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CONTACT_TYPES } from "@/lib/config";
 import { TwinCardForm, type TwinCardValues } from "@/components/TwinCardForm";
 import type { CityOption } from "@/components/CityAutocomplete";
+import { notifyErrorCount } from "@/components/ErrorSupportBanner";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -61,11 +62,15 @@ export default function OnboardingPage() {
   const handleSubmit = async (values: TwinCardValues) => {
     setError(null);
     if (!values.city) {
-      setError("Please select your city from the autocomplete dropdown.");
+      const msg = "Please select your city from the autocomplete dropdown.";
+      setError(msg);
+      notifyErrorCount(msg);
       return;
     }
     if (!ageConfirmed) {
-      setError("You must confirm you are 18 or older.");
+      const msg = "You must confirm you are 18 or older.";
+      setError(msg);
+      notifyErrorCount(msg);
       return;
     }
 
@@ -105,7 +110,9 @@ export default function OnboardingPage() {
           setError("You need to log in first before saving your card.");
         } else {
           setNeedsLogin(false);
-          setError(data.error || "Could not save profile");
+          const msg = data.error || "Could not save profile";
+          setError(msg);
+          notifyErrorCount(msg);
         }
         return;
       }

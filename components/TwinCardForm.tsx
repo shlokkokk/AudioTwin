@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { HelpCircle, ChevronDown, ImageUp, Loader2, CheckCircle2 } from "lucide-react";
-import { notifyErrorCount } from "./ErrorSupportBanner";
 import { APP_CONFIG, LISTEN_TIMES, MONTHS, ZODIAC_SIGNS } from "@/lib/config";
 import { parseTwinCardText } from "@/lib/ocr/parseTwinCard";
 import { CityAutocomplete, type CityOption } from "./CityAutocomplete";
@@ -76,12 +75,6 @@ export function TwinCardForm({
   const [monthOpen, setMonthOpen] = useState(false);
   const [yearOpen, setYearOpen] = useState(false);
   const [loadingSlot, setLoadingSlot] = useState<"info" | "connected" | null>(null);
-
-  useEffect(() => {
-    if (error && !errorLink) {
-      notifyErrorCount(error);
-    }
-  }, [error, errorLink]);
   const [slotStatus, setSlotStatus] = useState<{
     info: { state: "idle" | "done" | "warn"; note?: string };
     connected: { state: "idle" | "done" | "warn"; note?: string };
@@ -249,11 +242,11 @@ export function TwinCardForm({
           <TwinOrb size="md" />
           <p className="mt-3 text-xs uppercase tracking-[0.18em] text-[var(--text-muted)]">
             {mode === "onboarding"
-              ? "What your twin sees about you"
+              ? "Your own profile • what your twin sees"
               : "Copy straight from your twin's card"}
           </p>
           <h2 className="mt-1 text-lg font-semibold text-[#ddf279]">
-            {mode === "onboarding" ? "Your Audio Twin Card" : "Your audio twin is close to"}
+            {mode === "onboarding" ? "About You (Not Your Twin)" : "Your audio twin is close to"}
           </h2>
 
           {mode === "onboarding" && (

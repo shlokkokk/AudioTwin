@@ -5,6 +5,7 @@ import { Bell, Share2 } from "lucide-react";
 import { TwinCardForm, type TwinCardValues } from "@/components/TwinCardForm";
 import { ResultCard } from "@/components/ResultCard";
 import type { ScoredMatch } from "@/lib/matching/score";
+import { notifyErrorCount } from "@/components/ErrorSupportBanner";
 
 export default function SearchPage() {
   const [searching, setSearching] = useState(false);
@@ -96,7 +97,9 @@ export default function SearchPage() {
           setError("Log in and add your own card first so twins can match back.");
         } else {
           setNeedsLogin(false);
-          setError(data.error || "Search failed");
+          const msg = data.error || "Search failed";
+          setError(msg);
+          notifyErrorCount(msg);
         }
         return;
       }
