@@ -31,7 +31,14 @@ export async function GET(request: Request) {
       .limit(10);
 
     if (!error && data && data.length > 0) {
-      return NextResponse.json({ cities: data });
+      return NextResponse.json(
+        { cities: data },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+          },
+        }
+      );
     }
   } catch {
     // Fall back to starter list when Supabase env is not yet configured

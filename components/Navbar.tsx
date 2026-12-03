@@ -112,12 +112,6 @@ export function Navbar() {
 
     loadAuth();
 
-    const poll = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        loadAuth();
-      }
-    }, 30_000);
-
     try {
       const supabase = createClient();
       const { data: sub } = supabase.auth.onAuthStateChange((event) => {
@@ -132,7 +126,6 @@ export function Navbar() {
 
     return () => {
       mounted = false;
-      clearInterval(poll);
       unsubscribe?.();
     };
   }, [pathname]);
