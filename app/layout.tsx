@@ -10,14 +10,23 @@ import { ErrorSupportBanner } from "@/components/ErrorSupportBanner";
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID || "zmy17z1y0x";
 
 export const metadata: Metadata = {
-  title: `${APP_CONFIG.name} — Find Your Wrapped Audio Twin`,
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://audiotwin-spotify.vercel.app"
+  ),
+  title: `${APP_CONFIG.name} | Find Your Wrapped Audio Twin`,
   description:
     "Spotify Wrapped gave you an anonymous Audio Twin with no way to reach them. Match your twin card details and connect safely.",
   openGraph: {
-    title: `${APP_CONFIG.name} — Find Your Wrapped Audio Twin`,
+    title: `${APP_CONFIG.name} | Find Your Wrapped Audio Twin`,
     description:
-      "Spotify Wrapped gave you an anonymous Audio Twin with no way to reach them. Match your card and connect.",
+      "Spotify Wrapped gave you an anonymous Audio Twin with no way to reach them. Match your card and connect safely.",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_CONFIG.name} | Find Your Wrapped Audio Twin`,
+    description:
+      "Spotify Wrapped gave you an anonymous Audio Twin with no way to reach them. Match your card and connect safely.",
   },
 };
 
