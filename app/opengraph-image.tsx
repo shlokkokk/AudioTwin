@@ -63,13 +63,14 @@ export default function OpenGraphImage() {
         <div style={{ display: "flex", flexDirection: "column", gap: "20px", maxWidth: "920px" }}>
           <div
             style={{
+              display: "flex",
+              flexDirection: "column",
               fontSize: "68px",
               fontWeight: 800,
               lineHeight: 1.06,
-              color: "#f2f4ec",
             }}
           >
-            Spotify gave you a twin.{" "}
+            <span style={{ color: "#f2f4ec" }}>Spotify gave you a twin.</span>
             <span style={{ color: "#ddf279" }}>Now say hi.</span>
           </div>
           <div style={{ fontSize: "28px", color: "#a1aba2", lineHeight: 1.4 }}>
