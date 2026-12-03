@@ -18,8 +18,8 @@ export function getDbPool(): Pool {
     globalThis.__audiotwinPgPool = new Pool({
       connectionString: cleanUrl,
       ssl: { rejectUnauthorized: false },
-      max: 2,
-      idleTimeoutMillis: 20_000,
+      max: 1,
+      idleTimeoutMillis: 5_000,
       connectionTimeoutMillis: 10_000,
     });
   }
