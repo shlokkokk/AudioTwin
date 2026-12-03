@@ -309,6 +309,7 @@ export function TwinCardForm({
               >
                 <label className="flex cursor-pointer items-start gap-3">
                   <input
+                    id={`upload-info-slide-${mode}`}
                     type="file"
                     accept="image/*"
                     onChange={(e) => handleScreenshotUpload("info", e)}
@@ -353,14 +354,23 @@ export function TwinCardForm({
                   </div>
                 </label>
 
-                <button
-                  type="button"
-                  onClick={() => setPreviewSlide("info")}
-                  className="inline-flex items-center gap-1.5 self-start rounded-lg bg-[#1c221d] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
-                >
-                  <Eye className="h-3 w-3" />
-                  <span>See example</span>
-                </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewSlide("info")}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1c221d] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+                  >
+                    <Eye className="h-3 w-3" />
+                    <span>See example</span>
+                  </button>
+                  <label
+                    htmlFor={`upload-info-slide-${mode}`}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#ddf279]/15 px-2.5 py-1 text-[11px] font-semibold text-[#ddf279] transition-colors hover:bg-[#ddf279]/25"
+                  >
+                    <ImageUp className="h-3 w-3" />
+                    <span>{slotStatus.info.state !== "idle" ? "Replace photo" : "Click to upload"}</span>
+                  </label>
+                </div>
               </div>
             )}
 
@@ -375,6 +385,7 @@ export function TwinCardForm({
             >
               <label className="flex cursor-pointer items-start gap-3">
                 <input
+                  id={`upload-connected-slide-${mode}`}
                   type="file"
                   accept="image/*"
                   onChange={(e) => handleScreenshotUpload("connected", e)}
@@ -423,14 +434,23 @@ export function TwinCardForm({
                 </div>
               </label>
 
-              <button
-                type="button"
-                onClick={() => setPreviewSlide("connected")}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg bg-[#1c221d] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
-              >
-                <Eye className="h-3 w-3" />
-                <span>See example</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewSlide("connected")}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1c221d] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+                >
+                  <Eye className="h-3 w-3" />
+                  <span>See example</span>
+                </button>
+                <label
+                  htmlFor={`upload-connected-slide-${mode}`}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#76d7ea]/15 px-2.5 py-1 text-[11px] font-semibold text-[#76d7ea] transition-colors hover:bg-[#76d7ea]/25"
+                >
+                  <ImageUp className="h-3 w-3" />
+                  <span>{slotStatus.connected.state !== "idle" ? "Replace photo" : "Click to upload"}</span>
+                </label>
+              </div>
             </div>
           </div>
         </div>
