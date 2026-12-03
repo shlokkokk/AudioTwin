@@ -10,7 +10,7 @@ import { notifyErrorCount } from "@/components/ErrorSupportBanner";
 export default function SearchPage() {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [needsLogin, setNeedsLogin] = useState(false);
+  const [errorLink, setErrorLink] = useState<{ href: string; label: string } | null>(null);
   const [results, setResults] = useState<ScoredMatch[] | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
@@ -24,6 +24,7 @@ export default function SearchPage() {
     extra?: { looseMode?: boolean }
   ) => {
     setError(null);
+    setErrorLink(null);
     setSavedNotice(null);
     setSearching(true);
 
@@ -60,18 +61,21 @@ export default function SearchPage() {
         error?: string;
       };
       if (!res.ok) {
+        const msg = data.error || "Search failed";
         if (res.status === 401) {
-          setNeedsLogin(true);
+          setErrorLink({ href: "/login", label: "Tap here to log in →" });
           setError("Log in and add your own card first so twins can match back.");
+        } else if (msg.toLowerCase().includes("complete your profile")) {
+          setErrorLink({ href: "/onboarding", label: "Add your card →" });
+          setError("Add your own Audio Twin card first so your twin can match back.");
         } else {
-          setNeedsLogin(false);
-          const msg = data.error || "Search failed";
+          setErrorLink(null);
           setError(msg);
           notifyErrorCount(msg);
         }
         return;
       }
-      setNeedsLogin(false);
+      setErrorLink(null);
       setLastPayload(payload);
       setResults(data.results ?? []);
       if (typeof data.remaining === "number") setRemaining(data.remaining);
@@ -143,7 +147,7 @@ export default function SearchPage() {
         submitLabel="Search for my twin"
         isSubmitting={searching}
         error={error}
-        errorLink={needsLogin ? { href: "/login", label: "Tap here to log in →" } : null}
+        errorLink={errorLink}
       />
 
       {results !== null && (

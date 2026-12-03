@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { HelpCircle, ChevronDown, ImageUp, Loader2, CheckCircle2, Eye, X } from "lucide-react";
 import { APP_CONFIG, LISTEN_TIMES, MONTHS, ZODIAC_SIGNS } from "@/lib/config";
@@ -76,6 +76,42 @@ export function TwinCardForm({
   const [yearOpen, setYearOpen] = useState(false);
   const [loadingSlot, setLoadingSlot] = useState<"info" | "connected" | null>(null);
   const [previewSlide, setPreviewSlide] = useState<"info" | "connected" | null>(null);
+  const pushedHistoryRef = useRef(false);
+
+  const closePreview = () => {
+    setPreviewSlide(null);
+    if (pushedHistoryRef.current && typeof window !== "undefined") {
+      pushedHistoryRef.current = false;
+      window.history.back();
+    }
+  };
+
+  useEffect(() => {
+    if (!previewSlide || typeof window === "undefined") return;
+
+    if (!pushedHistoryRef.current) {
+      window.history.pushState({ twinExampleModal: true }, "");
+      pushedHistoryRef.current = true;
+    }
+
+    const handlePopState = () => {
+      pushedHistoryRef.current = false;
+      setPreviewSlide(null);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closePreview();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [previewSlide]);
   const [slotStatus, setSlotStatus] = useState<{
     info: { state: "idle" | "done" | "warn"; note?: string };
     connected: { state: "idle" | "done" | "warn"; note?: string };
@@ -354,18 +390,18 @@ export function TwinCardForm({
                   </div>
                 </label>
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 pt-0.5">
                   <button
                     type="button"
                     onClick={() => setPreviewSlide("info")}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1c221d] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1c221d] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
                   >
                     <Eye className="h-3 w-3" />
                     <span>See example</span>
                   </button>
                   <label
                     htmlFor={`upload-info-slide-${mode}`}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#ddf279]/15 px-2.5 py-1 text-[11px] font-semibold text-[#ddf279] transition-colors hover:bg-[#ddf279]/25"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#ddf279]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#ddf279] transition-colors hover:bg-[#ddf279]/25"
                   >
                     <ImageUp className="h-3 w-3" />
                     <span>{slotStatus.info.state !== "idle" ? "Replace photo" : "Click to upload"}</span>
@@ -434,18 +470,18 @@ export function TwinCardForm({
                 </div>
               </label>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 pt-0.5">
                 <button
                   type="button"
                   onClick={() => setPreviewSlide("connected")}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1c221d] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1c221d] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
                 >
                   <Eye className="h-3 w-3" />
                   <span>See example</span>
                 </button>
                 <label
                   htmlFor={`upload-connected-slide-${mode}`}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#76d7ea]/15 px-2.5 py-1 text-[11px] font-semibold text-[#76d7ea] transition-colors hover:bg-[#76d7ea]/25"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#76d7ea]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#76d7ea] transition-colors hover:bg-[#76d7ea]/25"
                 >
                   <ImageUp className="h-3 w-3" />
                   <span>{slotStatus.connected.state !== "idle" ? "Replace photo" : "Click to upload"}</span>
@@ -715,10 +751,10 @@ export function TwinCardForm({
         (errorLink ? (
           <Link
             href={errorLink.href}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f27d52]/50 bg-[#f27d52]/15 px-4 py-3 text-sm text-[#f27d52] transition-colors hover:bg-[#f27d52]/25"
+            className="flex flex-col gap-3 rounded-xl border border-[#f27d52]/50 bg-[#f27d52]/15 px-4 py-3 text-sm text-[#f27d52] transition-colors hover:bg-[#f27d52]/25 sm:flex-row sm:items-center sm:justify-between"
           >
-            <span>{error}</span>
-            <span className="rounded-full bg-[#ddf279] px-3.5 py-1 text-xs font-semibold text-[#0c0f0d]">
+            <span className="leading-snug">{error}</span>
+            <span className="inline-flex w-full shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#ddf279] px-4 py-2 text-xs font-semibold text-[#0c0f0d] sm:w-auto sm:py-1.5">
               {errorLink.label}
             </span>
           </Link>
@@ -738,7 +774,7 @@ export function TwinCardForm({
 
       {previewSlide && (
         <div
-          onClick={() => setPreviewSlide(null)}
+          onClick={closePreview}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
           <div
@@ -753,7 +789,7 @@ export function TwinCardForm({
               </p>
               <button
                 type="button"
-                onClick={() => setPreviewSlide(null)}
+                onClick={closePreview}
                 aria-label="Close example"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#1c221d] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
