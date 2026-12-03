@@ -45,26 +45,32 @@ export function ErrorSupportBanner() {
 
   return (
     <div className="fixed inset-x-0 top-16 z-50 mx-auto w-[calc(100%-2rem)] max-w-lg">
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 border-l-2 border-l-[#f27d52] bg-[#141815]/95 p-4 shadow-2xl backdrop-blur-xl">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            <strong className="text-[var(--text-primary)]">Running into trouble?</strong> Drop a
-            quick note and we&rsquo;ll get it sorted for you fast.
-          </p>
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 border-l-2 border-l-[#f27d52] bg-[#141815]/95 p-4 shadow-2xl backdrop-blur-xl sm:p-5">
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Dismiss support notice"
+          className="absolute right-3.5 top-3.5 inline-flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[#1c221d] text-[var(--text-secondary)] transition-colors hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <p className="pr-11 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+          <strong className="text-[var(--text-primary)]">Running into trouble?</strong> Drop a quick
+          note and we&rsquo;ll get it sorted for you fast.
+        </p>
+
+        <div className="mt-3.5 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={dismiss}
-            aria-label="Dismiss support notice"
-            className="shrink-0 rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[#1c221d] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-[38px] items-center rounded-xl px-3.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[#1c221d] hover:text-[var(--text-primary)]"
           >
-            <X className="h-4 w-4" />
+            Dismiss
           </button>
-        </div>
-
-        <div className="mt-3 flex items-center justify-end">
           <a
             href={mailtoHref}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#ddf279] px-4 py-2 text-xs font-semibold text-[#0c0f0d] transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d] transition-opacity hover:opacity-90"
           >
             <span>Email developer</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
