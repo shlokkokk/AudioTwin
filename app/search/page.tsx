@@ -6,6 +6,7 @@ import { TwinCardForm, type TwinCardValues } from "@/components/TwinCardForm";
 import { ResultCard } from "@/components/ResultCard";
 import type { ScoredMatch } from "@/lib/matching/score";
 import { notifyErrorCount } from "@/components/ErrorSupportBanner";
+import { requestAndSubscribePush } from "@/lib/push/subscribeClient";
 
 export default function SearchPage() {
   const [searching, setSearching] = useState(false);
@@ -99,7 +100,7 @@ export default function SearchPage() {
         "Notification" in window &&
         Notification.permission === "default"
       ) {
-        await Notification.requestPermission().catch(() => {});
+        await requestAndSubscribePush().catch(() => {});
       }
       const res = await fetch("/api/saved-search", {
         method: "POST",

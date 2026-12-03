@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { connectRequestSchema } from "@/lib/validators";
 import { APP_CONFIG } from "@/lib/config";
+import { sendPushToUser } from "@/lib/push/sendPush";
 
 export async function GET() {
   try {
@@ -105,7 +106,7 @@ export async function POST(request: Request) {
 
     const { data: me } = await supabase
       .from("profiles")
-      .select("id, created_at")
+      .select("id, username, created_at")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -191,6 +192,18 @@ export async function POST(request: Request) {
         if (resetErr) {
           return NextResponse.json({ error: resetErr.message }, { status: 400 });
         }
+        const { data: targetProfile } = await admin
+          .from("profiles")
+          .select("user_id")
+          .eq("id", input.targetId)
+          .maybeSingle();
+        if (targetProfile?.user_id) {
+          await sendPushToUser(targetProfile.user_id, {
+            title: "New Audio Twin request!",
+            body: `@${me.username} thinks you're their Spotify Wrapped twin.`,
+            url: "/connections",
+          });
+        }
         return NextResponse.json({ ok: true });
       }
     }
@@ -212,6 +225,20 @@ export async function POST(request: Request) {
         );
       }
       return NextResponse.json({ error: insertErr.message }, { status: 400 });
+    }
+
+    const admin = createAdminSupabase();
+    const { data: targetProfile } = await admin
+      .from("profiles")
+      .select("user_id")
+      .eq("id", input.targetId)
+      .maybeSingle();
+    if (targetProfile?.user_id) {
+      await sendPushToUser(targetProfile.user_id, {
+        title: "New Audio Twin request!",
+        body: `@${me.username} thinks you're their Spotify Wrapped twin.`,
+        url: "/connections",
+      });
     }
 
     return NextResponse.json({ ok: true });

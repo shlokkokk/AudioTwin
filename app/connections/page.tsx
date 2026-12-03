@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, X, Ban, Music2, Bell } from "lucide-react";
+import { requestAndSubscribePush, syncPushSubscription } from "@/lib/push/subscribeClient";
 
 interface ConnectionItem {
   id: string;
@@ -27,16 +28,18 @@ export default function ConnectionsPage() {
   useEffect(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
       setNotifPerm(Notification.permission);
+      if (Notification.permission === "granted") {
+        void syncPushSubscription();
+      }
     }
   }, []);
 
   const enableNotifications = async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
-    const perm = await Notification.requestPermission();
+    const perm = await requestAndSubscribePush();
     setNotifPerm(perm);
     if (perm === "granted") {
       new Notification("AudioTwin alerts enabled", {
-        body: "We'll notify you when a twin connects or matches your radar.",
+        body: "We'll notify you on this device when a twin sends or accepts a request.",
       });
     }
   };

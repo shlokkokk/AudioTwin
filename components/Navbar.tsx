@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Menu, X } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { createClient } from "@/lib/supabase/client";
+import { syncPushSubscription } from "@/lib/push/subscribeClient";
 import { TwinOrb } from "./TwinOrb";
 
 const NAV_LINKS = [
@@ -56,6 +57,15 @@ export function Navbar() {
         if (!user) {
           setAuthState({ checked: true, signedIn: false, username: null, alertCount: 0 });
           return;
+        }
+        if (
+          typeof window !== "undefined" &&
+          "Notification" in window &&
+          Notification.permission === "granted" &&
+          !sessionStorage.getItem("audiotwin_push_synced")
+        ) {
+          sessionStorage.setItem("audiotwin_push_synced", "1");
+          void syncPushSubscription();
         }
         const [profRes, notifRes] = await Promise.all([
           fetch("/api/profile"),
