@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { HelpCircle, ChevronDown, ImageUp, Loader2, CheckCircle2 } from "lucide-react";
+import { HelpCircle, ChevronDown, ImageUp, Loader2, CheckCircle2, Eye, X } from "lucide-react";
 import { APP_CONFIG, LISTEN_TIMES, MONTHS, ZODIAC_SIGNS } from "@/lib/config";
 import { parseTwinCardText } from "@/lib/ocr/parseTwinCard";
 import { CityAutocomplete, type CityOption } from "./CityAutocomplete";
@@ -75,6 +75,7 @@ export function TwinCardForm({
   const [monthOpen, setMonthOpen] = useState(false);
   const [yearOpen, setYearOpen] = useState(false);
   const [loadingSlot, setLoadingSlot] = useState<"info" | "connected" | null>(null);
+  const [previewSlide, setPreviewSlide] = useState<"info" | "connected" | null>(null);
   const [slotStatus, setSlotStatus] = useState<{
     info: { state: "idle" | "done" | "warn"; note?: string };
     connected: { state: "idle" | "done" | "warn"; note?: string };
@@ -297,8 +298,8 @@ export function TwinCardForm({
         <div className="mb-6">
           <div className={`grid grid-cols-1 gap-3 ${mode === "search" ? "sm:grid-cols-2" : ""}`}>
             {mode === "search" && (
-              <label
-                className={`flex cursor-pointer flex-col items-start justify-center gap-1.5 rounded-2xl border p-4 text-left transition-colors ${
+              <div
+                className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
                   slotStatus.info.state === "done"
                     ? "border-solid border-[#ddf279]/60 bg-[#ddf279]/10"
                     : slotStatus.info.state === "warn"
@@ -306,45 +307,65 @@ export function TwinCardForm({
                     : "border-dashed border-[#ddf279]/35 bg-[#101513] hover:border-[#ddf279]/70 hover:bg-[#171d19]"
                 }`}
               >
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleScreenshotUpload("info", e)}
-                  className="sr-only"
-                />
-                <div className="flex w-full items-center justify-between gap-2 text-xs font-semibold text-[#ddf279]">
-                  <span className="flex items-center gap-2">
-                    {loadingSlot === "info" ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : slotStatus.info.state === "done" ? (
-                      <CheckCircle2 className="h-4 w-4" />
-                    ) : (
-                      <ImageUp className="h-4 w-4" />
-                    )}
-                    <span>1. Twin&rsquo;s Info Slide</span>
-                  </span>
-                  {slotStatus.info.state !== "idle" && (
-                    <span className="text-[10px] font-medium underline opacity-80">Re-upload</span>
-                  )}
-                </div>
-                <span className="text-[11px] leading-snug text-[var(--text-secondary)]">
-                  {slotStatus.info.note ? (
-                    slotStatus.info.note
-                  ) : (
-                    <>
-                      Upload the{" "}
-                      <strong className="text-[var(--text-primary)]">
-                        &ldquo;Your audio twin is close to…&rdquo;
-                      </strong>{" "}
-                      screenshot (city, age, star sign, join date).
-                    </>
-                  )}
-                </span>
-              </label>
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleScreenshotUpload("info", e)}
+                    className="sr-only"
+                  />
+                  <img
+                    src="/examples/twin-info-slide.jpg"
+                    alt="Example twin info slide"
+                    className="h-14 w-8 shrink-0 rounded-lg border border-white/15 object-cover"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#ddf279]">
+                      <span className="flex items-center gap-1.5">
+                        {loadingSlot === "info" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : slotStatus.info.state === "done" ? (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        ) : (
+                          <ImageUp className="h-3.5 w-3.5" />
+                        )}
+                        <span>1. Twin&rsquo;s Info Slide</span>
+                      </span>
+                      {slotStatus.info.state !== "idle" && (
+                        <span className="text-[10px] font-medium underline opacity-80">
+                          Re-upload
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
+                      {slotStatus.info.note ? (
+                        slotStatus.info.note
+                      ) : (
+                        <>
+                          Upload the{" "}
+                          <strong className="text-[var(--text-primary)]">
+                            &ldquo;Your audio twin is close to…&rdquo;
+                          </strong>{" "}
+                          slide.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setPreviewSlide("info")}
+                  className="inline-flex items-center gap-1.5 self-start rounded-lg bg-[#1c221d] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+                >
+                  <Eye className="h-3 w-3" />
+                  <span>See example</span>
+                </button>
+              </div>
             )}
 
-            <label
-              className={`flex cursor-pointer flex-col items-start justify-center gap-1.5 rounded-2xl border p-4 text-left transition-colors ${
+            <div
+              className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
                 slotStatus.connected.state === "done"
                   ? "border-solid border-[#76d7ea]/60 bg-[#76d7ea]/10"
                   : slotStatus.connected.state === "warn"
@@ -352,45 +373,65 @@ export function TwinCardForm({
                   : "border-dashed border-[#76d7ea]/35 bg-[#101513] hover:border-[#76d7ea]/70 hover:bg-[#171d19]"
               }`}
             >
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleScreenshotUpload("connected", e)}
-                className="sr-only"
-              />
-              <div className="flex w-full items-center justify-between gap-2 text-xs font-semibold text-[#76d7ea]">
-                <span className="flex items-center gap-2">
-                  {loadingSlot === "connected" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : slotStatus.connected.state === "done" ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                  ) : (
-                    <ImageUp className="h-4 w-4" />
-                  )}
-                  <span>
-                    {mode === "search"
-                      ? "2. How You're Connected Slide"
-                      : "Auto-fill Genre & Artists (Optional)"}
-                  </span>
-                </span>
-                {slotStatus.connected.state !== "idle" && (
-                  <span className="text-[10px] font-medium underline opacity-80">Re-upload</span>
-                )}
-              </div>
-              <span className="text-[11px] leading-snug text-[var(--text-secondary)]">
-                {slotStatus.connected.note ? (
-                  slotStatus.connected.note
-                ) : (
-                  <>
-                    Upload the{" "}
-                    <strong className="text-[var(--text-primary)]">
-                      &ldquo;How you&rsquo;re connected&rdquo;
-                    </strong>{" "}
-                    screenshot (extracts shared top genre &amp; artists).
-                  </>
-                )}
-              </span>
-            </label>
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleScreenshotUpload("connected", e)}
+                  className="sr-only"
+                />
+                <img
+                  src="/examples/twin-connected-slide.jpg"
+                  alt="Example how you're connected slide"
+                  className="h-14 w-8 shrink-0 rounded-lg border border-white/15 object-cover"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#76d7ea]">
+                    <span className="flex items-center gap-1.5">
+                      {loadingSlot === "connected" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : slotStatus.connected.state === "done" ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <ImageUp className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {mode === "search"
+                          ? "2. How You're Connected"
+                          : "Auto-fill Genre & Artists"}
+                      </span>
+                    </span>
+                    {slotStatus.connected.state !== "idle" && (
+                      <span className="text-[10px] font-medium underline opacity-80">
+                        Re-upload
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
+                    {slotStatus.connected.note ? (
+                      slotStatus.connected.note
+                    ) : (
+                      <>
+                        Upload the{" "}
+                        <strong className="text-[var(--text-primary)]">
+                          &ldquo;How you&rsquo;re connected&rdquo;
+                        </strong>{" "}
+                        slide.
+                      </>
+                    )}
+                  </p>
+                </div>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setPreviewSlide("connected")}
+                className="inline-flex items-center gap-1.5 self-start rounded-lg bg-[#1c221d] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[#242b25] hover:text-[var(--text-primary)]"
+              >
+                <Eye className="h-3 w-3" />
+                <span>See example</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -674,6 +715,43 @@ export function TwinCardForm({
       >
         {isSubmitting ? "Working..." : submitLabel}
       </button>
+
+      {previewSlide && (
+        <div
+          onClick={() => setPreviewSlide(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[90dvh] w-full max-w-sm flex-col items-center gap-3 rounded-2xl border border-white/15 bg-[#141815] p-4 shadow-2xl"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {previewSlide === "info"
+                  ? "Upload a screenshot like this (Twin's Info)"
+                  : "Upload a screenshot like this (How You're Connected)"}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPreviewSlide(null)}
+                aria-label="Close example"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#1c221d] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={
+                previewSlide === "info"
+                  ? "/examples/twin-info-slide.jpg"
+                  : "/examples/twin-connected-slide.jpg"
+              }
+              alt="Wrapped slide example"
+              className="max-h-[70dvh] w-auto rounded-xl border border-white/10 object-contain"
+            />
+          </div>
+        </div>
+      )}
     </form>
   );
 }

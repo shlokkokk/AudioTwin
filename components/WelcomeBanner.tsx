@@ -73,10 +73,10 @@ export function WelcomeBanner() {
           <TwinOrb size="sm" />
           <div className="space-y-1">
             <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Find your Wrapped twin in one tap
+              Log in first in one tap
             </p>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              Jump right in on this device—no email or password needed.
+              Sign in on this device (or with Google) before adding your card—no password needed.
             </p>
           </div>
         </div>
@@ -87,7 +87,7 @@ export function WelcomeBanner() {
             onClick={dismiss}
             className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d] transition-transform hover:scale-[1.01] active:scale-[0.99]"
           >
-            <span>Start free</span>
+            <span>Log in free</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
