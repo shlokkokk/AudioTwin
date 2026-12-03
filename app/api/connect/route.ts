@@ -217,6 +217,9 @@ export async function POST(request: Request) {
           { status: 409 }
         );
       }
+      if (code === "23503") {
+        return NextResponse.json({ error: "Twin profile not found." }, { status: 404 });
+      }
       return NextResponse.json({ error: (err as Error)?.message ?? "Could not send request" }, { status: 400 });
     }
 
