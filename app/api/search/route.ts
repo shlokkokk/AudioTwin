@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { dbQuery } from "@/lib/db/pool";
 import { searchSchema } from "@/lib/validators";
 import { APP_CONFIG } from "@/lib/config";
 
@@ -28,17 +29,17 @@ export async function POST(request: Request) {
 
     // Rate limit: max 15 searches per 24h
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { data: recentLogs, count } = await supabase
-      .from("search_log")
-      .select("created_at", { count: "exact" })
-      .eq("user_id", user.id)
-      .gte("created_at", since)
-      .order("created_at", { ascending: true });
+    const recentLogs = await dbQuery<{ created_at: string }>(
+      `select created_at from public.search_log
+       where user_id = $1 and created_at >= $2
+       order by created_at asc`,
+      [user.id, since]
+    );
 
-    const used = count ?? 0;
+    const used = recentLogs.length;
     const limit = APP_CONFIG.rateLimits.searchesPerDay;
     if (used >= limit) {
-      const oldest = recentLogs?.[0]?.created_at
+      const oldest = recentLogs[0]?.created_at
         ? new Date(recentLogs[0].created_at).getTime()
         : Date.now();
       const retryAfterMs = Math.max(60_000, oldest + 24 * 60 * 60 * 1000 - Date.now());
@@ -54,63 +55,75 @@ export async function POST(request: Request) {
     }
 
     const q = parsed.data;
-    const { data, error } = await supabase.rpc("search_profiles", {
-      p_city_lat: q.cityLat ?? null,
-      p_city_lng: q.cityLng ?? null,
-      p_city_country_code: q.cityCountryCode ?? null,
-      p_age: q.age ?? null,
-      p_zodiac: q.zodiac ?? null,
-      p_listen_time: q.listenTime ?? null,
-      p_join_year: q.joinYear ?? null,
-      p_join_month: q.joinMonth ?? null,
-      p_top_genre: q.topGenre ?? null,
-      p_top_artists: q.topArtists ?? [],
-      p_loose_mode: q.looseMode ?? false,
-    });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    const statusByOtherId = new Map<string, string>();
-    if (me && data && data.length > 0) {
-      const { data: conns } = await supabase
-        .from("connections")
-        .select("requester_id, target_id, status")
-        .or(`requester_id.eq.${me.id},target_id.eq.${me.id}`);
-      for (const c of conns ?? []) {
-        const otherId = c.requester_id === me.id ? c.target_id : c.requester_id;
-        statusByOtherId.set(otherId, c.status);
-      }
-    }
-
-    const results = (data ?? []).map((row: {
-      id: string;
+    let rows: Array<{
+      profile_id: string;
       username: string;
       score: number;
       label: "Strong" | "Possible";
       matched_fields: string[];
       distance_km: number | null;
-    }) => ({
-      id: row.id,
+    }> = [];
+
+    try {
+      rows = await dbQuery(
+        `select profile_id, username, score, label, matched_fields, distance_km
+         from public.search_profiles(
+           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text[], $12
+         )`,
+        [
+          user.id,
+          q.cityLat ?? null,
+          q.cityLng ?? null,
+          q.cityCountryCode ?? null,
+          q.age ?? null,
+          q.zodiac ?? null,
+          q.listenTime ?? null,
+          q.joinYear ?? null,
+          q.joinMonth ?? null,
+          q.topGenre ?? null,
+          q.topArtists ?? [],
+          q.looseMode ?? false,
+        ]
+      );
+    } catch (err) {
+      const msg = (err as Error)?.message ?? "Search failed";
+      return NextResponse.json({ error: msg }, { status: 400 });
+    }
+
+    const meRows = await dbQuery<{ id: string }>(
+      "select id from public.profiles where user_id = $1 limit 1",
+      [user.id]
+    );
+    const me = meRows[0];
+
+    const statusByOtherId = new Map<string, string>();
+    if (me && rows.length > 0) {
+      const conns = await dbQuery<{ requester_id: string; target_id: string; status: string }>(
+        `select requester_id, target_id, status
+         from public.connections
+         where requester_id = $1 or target_id = $1`,
+        [me.id]
+      );
+      for (const c of conns) {
+        const otherId = c.requester_id === me.id ? c.target_id : c.requester_id;
+        statusByOtherId.set(otherId, c.status);
+      }
+    }
+
+    const results = rows.map((row) => ({
+      id: row.profile_id,
       username: row.username,
       score: row.score,
       label: row.label,
       matchedFields: row.matched_fields,
       distanceKm: row.distance_km ?? undefined,
-      connectionStatus: statusByOtherId.get(row.id) ?? null,
+      connectionStatus: statusByOtherId.get(row.profile_id) ?? null,
     }));
 
-    await supabase.from("search_log").insert({
-      user_id: user.id,
-      result_count: results.length,
-    });
+    await dbQuery(
+      "insert into public.search_log (user_id, result_count) values ($1, $2)",
+      [user.id, results.length]
+    );
 
     return NextResponse.json({
       results,

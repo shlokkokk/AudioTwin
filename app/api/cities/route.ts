@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { dbQuery } from "@/lib/db/pool";
 
-interface CityRow {
+interface CityRow extends Record<string, unknown> {
   geoname_id: number;
   name: string;
   country_code: string;
@@ -84,12 +84,11 @@ export async function GET(request: Request) {
   const countryPart = parts[1] ? findCountryCode(parts[1]).prefix : null;
 
   try {
-    const supabase = await createServerSupabase();
     const results: CityRow[] = [];
     const seen = new Set<number>();
 
-    const addRows = (rows: CityRow[] | null) => {
-      for (const r of rows ?? []) {
+    const addRows = (rows: CityRow[]) => {
+      for (const r of rows) {
         if (!seen.has(r.geoname_id)) {
           seen.add(r.geoname_id);
           results.push(r);
@@ -99,45 +98,56 @@ export async function GET(request: Request) {
 
     const { exact: exactCountry, prefix: prefixCountry } = findCountryCode(cleaned);
 
-    // 1. Direct city prefix match (filtered by country if user typed "City, Country")
-    let cityQuery = supabase
-      .from("cities")
-      .select("geoname_id, name, country_code, admin1, lat, lng")
-      .ilike("name", `${cityPart}%`)
-      .order("population", { ascending: false })
-      .limit(10);
+    const cityRows = countryPart
+      ? await dbQuery<CityRow>(
+          `select geoname_id, name, country_code, admin1, lat, lng
+           from public.cities
+           where name ilike $1 and country_code = $2
+           order by population desc
+           limit 10`,
+          [`${cityPart}%`, countryPart]
+        )
+      : await dbQuery<CityRow>(
+          `select geoname_id, name, country_code, admin1, lat, lng
+           from public.cities
+           where name ilike $1
+           order by population desc
+           limit 10`,
+          [`${cityPart}%`]
+        );
+    addRows(cityRows);
 
-    if (countryPart) {
-      cityQuery = cityQuery.eq("country_code", countryPart);
-    }
-
-    const { data: cityRows, error } = await cityQuery;
-    if (!error) addRows(cityRows);
-
-    // 2. If user typed a country name (e.g. "Ecuador"), include top cities in that country
     const countryToFetch = !countryPart ? exactCountry ?? (results.length === 0 ? prefixCountry : null) : null;
     if (countryToFetch && results.length < 10) {
-      const { data: countryCities } = await supabase
-        .from("cities")
-        .select("geoname_id, name, country_code, admin1, lat, lng")
-        .eq("country_code", countryToFetch)
-        .order("population", { ascending: false })
-        .limit(10 - results.length);
+      const countryCities = await dbQuery<CityRow>(
+        `select geoname_id, name, country_code, admin1, lat, lng
+         from public.cities
+         where country_code = $1
+         order by population desc
+         limit $2`,
+        [countryToFetch, 10 - results.length]
+      );
       addRows(countryCities);
     }
 
-    // 3. Fallback to trigram substring match if still empty
     if (results.length === 0 && cityPart.length >= 3) {
-      let subQuery = supabase
-        .from("cities")
-        .select("geoname_id, name, country_code, admin1, lat, lng")
-        .ilike("name", `%${cityPart}%`)
-        .order("population", { ascending: false })
-        .limit(10);
-      if (countryPart) {
-        subQuery = subQuery.eq("country_code", countryPart);
-      }
-      const { data: subRows } = await subQuery;
+      const subRows = countryPart
+        ? await dbQuery<CityRow>(
+            `select geoname_id, name, country_code, admin1, lat, lng
+             from public.cities
+             where name ilike $1 and country_code = $2
+             order by population desc
+             limit 10`,
+            [`%${cityPart}%`, countryPart]
+          )
+        : await dbQuery<CityRow>(
+            `select geoname_id, name, country_code, admin1, lat, lng
+             from public.cities
+             where name ilike $1
+             order by population desc
+             limit 10`,
+            [`%${cityPart}%`]
+          );
       addRows(subRows);
     }
 
@@ -152,7 +162,7 @@ export async function GET(request: Request) {
       );
     }
   } catch {
-    // Fall back to starter list when Supabase env is not yet configured
+    // Fall back to starter list when DB is unavailable
   }
 
   const lower = cityPart.toLowerCase();

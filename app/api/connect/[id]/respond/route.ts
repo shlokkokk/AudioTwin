@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { dbQuery } from "@/lib/db/pool";
 import { connectRespondSchema } from "@/lib/validators";
 import { sendPushToUser } from "@/lib/push/sendPush";
 
@@ -25,30 +25,37 @@ export async function POST(
       return NextResponse.json({ error: "Invalid action" }, { status: 400 });
     }
 
-    const { data: updated, error } = await supabase
-      .from("connections")
-      .update({
-        status: parsed.data.action,
-        responded_at: new Date().toISOString(),
-      })
-      .eq("id", id)
-      .select("requester_id, target_id")
-      .maybeSingle();
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+    const meRows = await dbQuery<{ id: string; username: string }>(
+      "select id, username from public.profiles where user_id = $1 limit 1",
+      [user.id]
+    );
+    const me = meRows[0];
+    if (!me) {
+      return NextResponse.json({ error: "Profile not found" }, { status: 400 });
     }
 
-    if (parsed.data.action === "accepted" && updated) {
-      const admin = createAdminSupabase();
-      const [{ data: requester }, { data: target }] = await Promise.all([
-        admin.from("profiles").select("user_id").eq("id", updated.requester_id).maybeSingle(),
-        admin.from("profiles").select("username").eq("id", updated.target_id).maybeSingle(),
-      ]);
-      if (requester?.user_id) {
-        await sendPushToUser(requester.user_id, {
+    const updatedRows = await dbQuery<{ requester_id: string; target_id: string }>(
+      `update public.connections
+       set status = $1, responded_at = now()
+       where id = $2 and target_id = $3
+       returning requester_id, target_id`,
+      [parsed.data.action, id, me.id]
+    );
+    const updated = updatedRows[0];
+
+    if (!updated) {
+      return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+    }
+
+    if (parsed.data.action === "accepted") {
+      const requesterRows = await dbQuery<{ user_id: string }>(
+        "select user_id from public.profiles where id = $1 limit 1",
+        [updated.requester_id]
+      );
+      if (requesterRows[0]?.user_id) {
+        await sendPushToUser(requesterRows[0].user_id, {
           title: "Twin request accepted!",
-          body: `@${target?.username ?? "Your twin"} accepted — tap to see their contact info.`,
+          body: `@${me.username} accepted — tap to see their contact info.`,
           url: "/connections",
         });
       }

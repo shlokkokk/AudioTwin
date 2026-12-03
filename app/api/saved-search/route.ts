@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { dbQuery } from "@/lib/db/pool";
 import { searchSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
@@ -13,11 +14,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Sign in required" }, { status: 401 });
     }
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const profiles = await dbQuery<{ id: string }>(
+      "select id from public.profiles where user_id = $1 limit 1",
+      [user.id]
+    );
+    const profile = profiles[0];
 
     if (!profile) {
       return NextResponse.json({ error: "Complete your profile first" }, { status: 400 });
@@ -32,28 +33,22 @@ export async function POST(request: Request) {
       );
     }
 
-    // Cap saved searches per profile to prevent storage abuse
-    const { count } = await supabase
-      .from("saved_searches")
-      .select("id", { count: "exact", head: true })
-      .eq("profile_id", profile.id);
+    const counts = await dbQuery<{ count: string }>(
+      "select count(*) from public.saved_searches where profile_id = $1",
+      [profile.id]
+    );
 
-    if ((count ?? 0) >= 10) {
+    if (Number(counts[0]?.count ?? 0) >= 10) {
       return NextResponse.json(
         { error: "Maximum of 10 saved searches reached." },
         { status: 429 }
       );
     }
 
-    const { error } = await supabase.from("saved_searches").insert({
-      profile_id: profile.id,
-      criteria: parsed.data,
-      notify_email: true,
-    });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
+    await dbQuery(
+      "insert into public.saved_searches (profile_id, criteria, notify_email) values ($1, $2::jsonb, true)",
+      [profile.id, JSON.stringify(parsed.data)]
+    );
 
     return NextResponse.json({ ok: true });
   } catch {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { dbQuery } from "@/lib/db/pool";
 
 export async function DELETE() {
   try {
@@ -12,6 +13,13 @@ export async function DELETE() {
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    // Delete user's Aiven DB data (cascades contacts, connections, saved_searches, reports)
+    await Promise.all([
+      dbQuery("delete from public.profiles where user_id = $1", [user.id]),
+      dbQuery("delete from public.search_log where user_id = $1", [user.id]),
+      dbQuery("delete from public.push_subscriptions where user_id = $1", [user.id]),
+    ]);
 
     const admin = createAdminSupabase();
     const { error } = await admin.auth.admin.deleteUser(user.id);

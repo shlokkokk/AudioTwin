@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { dbQuery } from "@/lib/db/pool";
 
 const subscribeSchema = z.object({
   endpoint: z.string().url().max(2000),
@@ -30,23 +30,16 @@ export async function POST(request: Request) {
 
     const { endpoint, keys } = parsed.data;
 
-    // Use admin client so if a different account logs into the same browser/device,
-    // the existing endpoint cleanly reassigns to the current user without RLS update conflict.
-    const admin = createAdminSupabase();
-    const { error } = await admin.from("push_subscriptions").upsert(
-      {
-        user_id: user.id,
-        endpoint,
-        p256dh: keys.p256dh,
-        auth: keys.auth,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "endpoint" }
+    await dbQuery(
+      `insert into public.push_subscriptions (user_id, endpoint, p256dh, auth, updated_at)
+       values ($1, $2, $3, $4, now())
+       on conflict (endpoint) do update
+       set user_id = excluded.user_id,
+           p256dh = excluded.p256dh,
+           auth = excluded.auth,
+           updated_at = now()`,
+      [user.id, endpoint, keys.p256dh, keys.auth]
     );
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
 
     return NextResponse.json({ ok: true });
   } catch {
@@ -70,11 +63,10 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Missing endpoint" }, { status: 400 });
     }
 
-    await supabase
-      .from("push_subscriptions")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("endpoint", body.endpoint);
+    await dbQuery(
+      "delete from public.push_subscriptions where user_id = $1 and endpoint = $2",
+      [user.id, body.endpoint]
+    );
 
     return NextResponse.json({ ok: true });
   } catch {

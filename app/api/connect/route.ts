@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { dbQuery } from "@/lib/db/pool";
 import { connectRequestSchema } from "@/lib/validators";
 import { APP_CONFIG } from "@/lib/config";
 import { sendPushToUser } from "@/lib/push/sendPush";
@@ -16,61 +16,52 @@ export async function GET() {
       return NextResponse.json({ error: "Please sign in first" }, { status: 401 });
     }
 
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const meRows = await dbQuery<{ id: string }>(
+      "select id from public.profiles where user_id = $1 limit 1",
+      [user.id]
+    );
+    const me = meRows[0];
 
     if (!me) {
       return NextResponse.json({ error: "Complete your profile first" }, { status: 400 });
     }
 
-    const { data: rows, error } = await supabase
-      .from("connections")
-      .select("*")
-      .or(`requester_id.eq.${me.id},target_id.eq.${me.id}`)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    const admin = createAdminSupabase();
-    const otherIds = Array.from(
-      new Set(
-        (rows ?? []).map((r) => (r.requester_id === me.id ? r.target_id : r.requester_id))
-      )
+    const rows = await dbQuery<{
+      id: string;
+      requester_id: string;
+      target_id: string;
+      message: string;
+      shared_artists_count: number | null;
+      gifted_song: string | null;
+      status: string;
+      created_at: string;
+      other_username: string | null;
+      contact_type: string | null;
+      contact_value: string | null;
+    }>(
+      `select
+         c.id,
+         c.requester_id,
+         c.target_id,
+         c.message,
+         c.shared_artists_count,
+         c.gifted_song,
+         c.status,
+         c.created_at,
+         other.username as other_username,
+         case when c.status = 'accepted' then ct.type else null end as contact_type,
+         case when c.status = 'accepted' then ct.value else null end as contact_value
+       from public.connections c
+       left join public.profiles other
+         on other.id = case when c.requester_id = $1 then c.target_id else c.requester_id end
+       left join public.contacts ct
+         on ct.profile_id = other.id and c.status = 'accepted'
+       where c.requester_id = $1 or c.target_id = $1
+       order by c.created_at desc`,
+      [me.id]
     );
 
-    const usernameMap = new Map<string, string>();
-    if (otherIds.length > 0) {
-      const { data: profiles } = await admin
-        .from("profiles")
-        .select("id, username")
-        .in("id", otherIds);
-      for (const p of profiles ?? []) {
-        usernameMap.set(p.id, p.username);
-      }
-    }
-
-    // Contacts are protected by RLS: only accepted connections return a row
-    const acceptedIds = (rows ?? [])
-      .filter((r) => r.status === "accepted")
-      .map((r) => (r.requester_id === me.id ? r.target_id : r.requester_id));
-
-    const contactMap = new Map<string, { type: string; value: string }>();
-    if (acceptedIds.length > 0) {
-      const { data: contacts } = await supabase
-        .from("contacts")
-        .select("profile_id, type, value")
-        .in("profile_id", acceptedIds);
-      for (const c of contacts ?? []) {
-        contactMap.set(c.profile_id, { type: c.type, value: c.value });
-      }
-    }
-
-    const connections = (rows ?? []).map((r) => {
+    const connections = rows.map((r) => {
       const direction = r.requester_id === me.id ? "outgoing" : "incoming";
       const otherProfileId = direction === "outgoing" ? r.target_id : r.requester_id;
       return {
@@ -78,11 +69,14 @@ export async function GET() {
         direction,
         status: r.status,
         otherProfileId,
-        otherUsername: usernameMap.get(otherProfileId) ?? "twin",
+        otherUsername: r.other_username ?? "twin",
         message: r.message,
         sharedArtistsCount: r.shared_artists_count,
         giftedSong: r.gifted_song,
-        contact: r.status === "accepted" ? contactMap.get(otherProfileId) ?? null : null,
+        contact:
+          r.status === "accepted" && r.contact_type && r.contact_value
+            ? { type: r.contact_type, value: r.contact_value }
+            : null,
         createdAt: r.created_at,
       };
     });
@@ -104,11 +98,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("id, username, created_at")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const meRows = await dbQuery<{ id: string; username: string; created_at: string }>(
+      "select id, username, created_at from public.profiles where user_id = $1 limit 1",
+      [user.id]
+    );
+    const me = meRows[0];
 
     if (!me) {
       return NextResponse.json({ error: "Complete your profile first" }, { status: 400 });
@@ -131,13 +125,12 @@ export async function POST(request: Request) {
         : APP_CONFIG.rateLimits.connectsPerDayEstablished;
 
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { count } = await supabase
-      .from("connections")
-      .select("id", { count: "exact", head: true })
-      .eq("requester_id", me.id)
-      .gte("created_at", since);
+    const countRows = await dbQuery<{ count: string }>(
+      "select count(*) from public.connections where requester_id = $1 and created_at >= $2",
+      [me.id, since]
+    );
 
-    if ((count ?? 0) >= dailyLimit) {
+    if (Number(countRows[0]?.count ?? 0) >= dailyLimit) {
       return NextResponse.json(
         { error: `Daily connection limit reached (${dailyLimit}/day).` },
         { status: 429 }
@@ -152,12 +145,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: existing } = await supabase
-      .from("connections")
-      .select("id, status")
-      .eq("requester_id", me.id)
-      .eq("target_id", input.targetId)
-      .maybeSingle();
+    const existingRows = await dbQuery<{ id: string; status: string }>(
+      "select id, status from public.connections where requester_id = $1 and target_id = $2 limit 1",
+      [me.id, input.targetId]
+    );
+    const existing = existingRows[0];
 
     if (existing) {
       if (existing.status === "pending") {
@@ -176,29 +168,24 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Unable to send request." }, { status: 403 });
       }
       if (existing.status === "declined") {
-        const admin = createAdminSupabase();
-        const { error: resetErr } = await admin
-          .from("connections")
-          .update({
-            status: "pending",
-            message: input.message,
-            shared_artists_count: input.sharedArtistsCount ?? null,
-            gifted_song: input.giftedSong ?? null,
-            created_at: new Date().toISOString(),
-            responded_at: null,
-          })
-          .eq("id", existing.id);
+        await dbQuery(
+          `update public.connections
+           set status = 'pending',
+               message = $1,
+               shared_artists_count = $2,
+               gifted_song = $3,
+               created_at = now(),
+               responded_at = null
+           where id = $4`,
+          [input.message, input.sharedArtistsCount ?? null, input.giftedSong ?? null, existing.id]
+        );
 
-        if (resetErr) {
-          return NextResponse.json({ error: resetErr.message }, { status: 400 });
-        }
-        const { data: targetProfile } = await admin
-          .from("profiles")
-          .select("user_id")
-          .eq("id", input.targetId)
-          .maybeSingle();
-        if (targetProfile?.user_id) {
-          await sendPushToUser(targetProfile.user_id, {
+        const targetRows = await dbQuery<{ user_id: string }>(
+          "select user_id from public.profiles where id = $1 limit 1",
+          [input.targetId]
+        );
+        if (targetRows[0]?.user_id) {
+          await sendPushToUser(targetRows[0].user_id, {
             title: "New Audio Twin request!",
             body: `@${me.username} thinks you're their Spotify Wrapped twin.`,
             url: "/connections",
@@ -208,33 +195,37 @@ export async function POST(request: Request) {
       }
     }
 
-    const { error: insertErr } = await supabase.from("connections").insert({
-      requester_id: me.id,
-      target_id: input.targetId,
-      message: input.message,
-      shared_artists_count: input.sharedArtistsCount ?? null,
-      gifted_song: input.giftedSong ?? null,
-      status: "pending",
-    });
-
-    if (insertErr) {
-      if (insertErr.code === "23505") {
+    try {
+      await dbQuery(
+        `insert into public.connections (
+           requester_id, target_id, message, shared_artists_count, gifted_song, status
+         )
+         values ($1, $2, $3, $4, $5, 'pending')`,
+        [
+          me.id,
+          input.targetId,
+          input.message,
+          input.sharedArtistsCount ?? null,
+          input.giftedSong ?? null,
+        ]
+      );
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === "23505") {
         return NextResponse.json(
           { error: "You already sent a connection request to this twin." },
           { status: 409 }
         );
       }
-      return NextResponse.json({ error: insertErr.message }, { status: 400 });
+      return NextResponse.json({ error: (err as Error)?.message ?? "Could not send request" }, { status: 400 });
     }
 
-    const admin = createAdminSupabase();
-    const { data: targetProfile } = await admin
-      .from("profiles")
-      .select("user_id")
-      .eq("id", input.targetId)
-      .maybeSingle();
-    if (targetProfile?.user_id) {
-      await sendPushToUser(targetProfile.user_id, {
+    const targetRows = await dbQuery<{ user_id: string }>(
+      "select user_id from public.profiles where id = $1 limit 1",
+      [input.targetId]
+    );
+    if (targetRows[0]?.user_id) {
+      await sendPushToUser(targetRows[0].user_id, {
         title: "New Audio Twin request!",
         body: `@${me.username} thinks you're their Spotify Wrapped twin.`,
         url: "/connections",

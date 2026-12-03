@@ -1,5 +1,5 @@
 import * as webpush from "web-push";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { dbQuery } from "@/lib/db/pool";
 
 interface PushPayload {
   title: string;
@@ -25,13 +25,12 @@ export async function sendPushToUser(targetUserId: string, payload: PushPayload)
   if (!ensureVapidConfigured()) return;
 
   try {
-    const admin = createAdminSupabase();
-    const { data: subs } = await admin
-      .from("push_subscriptions")
-      .select("endpoint, p256dh, auth")
-      .eq("user_id", targetUserId);
+    const subs = await dbQuery<{ endpoint: string; p256dh: string; auth: string }>(
+      "select endpoint, p256dh, auth from public.push_subscriptions where user_id = $1",
+      [targetUserId]
+    );
 
-    if (!subs || subs.length === 0) return;
+    if (subs.length === 0) return;
 
     const message = JSON.stringify({
       title: payload.title,
@@ -61,7 +60,10 @@ export async function sendPushToUser(targetUserId: string, payload: PushPayload)
     );
 
     if (staleEndpoints.length > 0) {
-      await admin.from("push_subscriptions").delete().in("endpoint", staleEndpoints);
+      await dbQuery(
+        "delete from public.push_subscriptions where endpoint = any($1::text[])",
+        [staleEndpoints]
+      );
     }
   } catch {
     // Push delivery failure must never break the primary request

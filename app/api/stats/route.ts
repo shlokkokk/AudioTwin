@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { dbQuery } from "@/lib/db/pool";
 
 export async function GET() {
   try {
-    const supabase = await createServerSupabase();
-    const { data, error } = await supabase.rpc("get_public_stats");
-    if (error || !data) {
+    const rows = await dbQuery<{ stats: Record<string, number> }>(
+      "select public.get_public_stats() as stats"
+    );
+    const data = rows[0]?.stats;
+    if (!data) {
       return NextResponse.json({ total_profiles: 0, total_countries: 0, total_connections: 0 });
     }
     return NextResponse.json(data, {

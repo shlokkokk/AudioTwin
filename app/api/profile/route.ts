@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { dbQuery } from "@/lib/db/pool";
 import { profileSchema } from "@/lib/validators";
 import { APP_CONFIG } from "@/lib/config";
 
@@ -14,34 +15,45 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { data: profile, error } = await supabase
-      .from("profiles")
-      .select("*, cities(geoname_id, name, country_code, admin1, lat, lng)")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    const profiles = await dbQuery<{
+      id: string;
+      [key: string]: unknown;
+    }>(
+      `select p.*,
+              case
+                when c.geoname_id is not null then json_build_object(
+                  'geoname_id', c.geoname_id,
+                  'name', c.name,
+                  'country_code', c.country_code,
+                  'admin1', c.admin1,
+                  'lat', c.lat,
+                  'lng', c.lng
+                )
+                else null
+              end as cities
+       from public.profiles p
+       left join public.cities c on c.geoname_id = p.city_id
+       where p.user_id = $1
+       limit 1`,
+      [user.id]
+    );
+    const profile = profiles[0] ?? null;
 
     let contact: { type: string; value: string } | null = null;
     let savedSearch: Record<string, unknown> | null = null;
     if (profile) {
-      const { data: c } = await supabase
-        .from("contacts")
-        .select("type, value")
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      contact = c ?? null;
-
-      const { data: s } = await supabase
-        .from("saved_searches")
-        .select("criteria")
-        .eq("profile_id", profile.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      savedSearch = (s?.criteria as Record<string, unknown>) ?? null;
+      const [contacts, searches] = await Promise.all([
+        dbQuery<{ type: string; value: string }>(
+          "select type, value from public.contacts where profile_id = $1 limit 1",
+          [profile.id]
+        ),
+        dbQuery<{ criteria: Record<string, unknown> }>(
+          "select criteria from public.saved_searches where profile_id = $1 order by created_at desc limit 1",
+          [profile.id]
+        ),
+      ]);
+      contact = contacts[0] ?? null;
+      savedSearch = searches[0]?.criteria ?? null;
     }
 
     return NextResponse.json({ profile, contact, savedSearch });
@@ -71,69 +83,95 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
-    const { data: city, error: cityErr } = await supabase
-      .from("cities")
-      .select("geoname_id, lat, lng, country_code")
-      .eq("geoname_id", input.cityId)
-      .single();
+    const cities = await dbQuery<{
+      geoname_id: number;
+      lat: number;
+      lng: number;
+      country_code: string;
+    }>(
+      "select geoname_id, lat, lng, country_code from public.cities where geoname_id = $1 limit 1",
+      [input.cityId]
+    );
+    const city = cities[0];
 
-    if (cityErr || !city) {
+    if (!city) {
       return NextResponse.json({ error: "Selected city not found" }, { status: 400 });
     }
 
-    const { data: profile, error: upsertErr } = await supabase
-      .from("profiles")
-      .upsert(
-        {
-          user_id: user.id,
-          username: input.username,
-          wrapped_year: APP_CONFIG.wrappedYear,
-          age: input.age,
-          zodiac: input.zodiac,
-          listen_time: input.listenTime ?? null,
-          join_year: input.joinYear ?? null,
-          join_month: input.joinMonth ?? null,
-          city_id: city.geoname_id,
-          lat: city.lat,
-          lng: city.lng,
-          country_code: city.country_code,
-          top_genre: input.topGenre ?? null,
-          top_artists: input.topArtists,
-          searchable: input.searchable,
-          age_confirmed_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" }
-      )
-      .select("id")
-      .single();
-
-    if (upsertErr || !profile) {
-      if (upsertErr?.code === "23505") {
+    let profileId: string;
+    try {
+      const rows = await dbQuery<{ id: string }>(
+        `insert into public.profiles (
+           user_id, username, wrapped_year, age, zodiac, listen_time,
+           join_year, join_month, city_id, lat, lng, country_code,
+           top_genre, top_artists, searchable, age_confirmed_at, updated_at
+         )
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::text[], $15, now(), now())
+         on conflict (user_id) do update
+         set username = excluded.username,
+             wrapped_year = excluded.wrapped_year,
+             age = excluded.age,
+             zodiac = excluded.zodiac,
+             listen_time = excluded.listen_time,
+             join_year = excluded.join_year,
+             join_month = excluded.join_month,
+             city_id = excluded.city_id,
+             lat = excluded.lat,
+             lng = excluded.lng,
+             country_code = excluded.country_code,
+             top_genre = excluded.top_genre,
+             top_artists = excluded.top_artists,
+             searchable = excluded.searchable,
+             age_confirmed_at = now(),
+             updated_at = now()
+         returning id`,
+        [
+          user.id,
+          input.username,
+          APP_CONFIG.wrappedYear,
+          input.age,
+          input.zodiac,
+          input.listenTime ?? null,
+          input.joinYear ?? null,
+          input.joinMonth ?? null,
+          city.geoname_id,
+          city.lat,
+          city.lng,
+          city.country_code,
+          input.topGenre ?? null,
+          input.topArtists,
+          input.searchable,
+        ]
+      );
+      if (!rows[0]) {
+        return NextResponse.json({ error: "Could not save profile" }, { status: 400 });
+      }
+      profileId = rows[0].id;
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === "23505") {
         return NextResponse.json(
           { error: "That username is already taken. Please pick another." },
           { status: 409 }
         );
       }
-      return NextResponse.json(
-        { error: upsertErr?.message ?? "Could not save profile" },
-        { status: 400 }
-      );
+      const msg = (err as Error)?.message ?? "Could not save profile";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
     if (input.contactType && input.contactValue) {
-      await supabase.from("contacts").upsert(
-        {
-          profile_id: profile.id,
-          type: input.contactType,
-          value: input.contactValue,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "profile_id" }
+      await dbQuery(
+        `insert into public.contacts (profile_id, type, value, updated_at)
+         values ($1, $2, $3, now())
+         on conflict (profile_id) do update
+         set type = excluded.type,
+             value = excluded.value,
+             updated_at = now()`,
+        [profileId, input.contactType, input.contactValue]
       );
     }
 
-    return NextResponse.json({ ok: true, profileId: profile.id });
+    return NextResponse.json({ ok: true, profileId });
   } catch {
     return NextResponse.json({ error: "Unexpected server error" }, { status: 500 });
   }
@@ -155,14 +193,10 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Invalid update" }, { status: 400 });
     }
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({ searchable: body.searchable, updated_at: new Date().toISOString() })
-      .eq("user_id", user.id);
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
+    await dbQuery(
+      "update public.profiles set searchable = $1, updated_at = now() where user_id = $2",
+      [body.searchable, user.id]
+    );
 
     return NextResponse.json({ ok: true });
   } catch {
