@@ -64,8 +64,9 @@ export function Navbar() {
           Notification.permission === "granted" &&
           !sessionStorage.getItem("audiotwin_push_synced")
         ) {
-          sessionStorage.setItem("audiotwin_push_synced", "1");
-          void syncPushSubscription();
+          void syncPushSubscription().then((ok) => {
+            if (ok) sessionStorage.setItem("audiotwin_push_synced", "1");
+          });
         }
         const [profRes, notifRes] = await Promise.all([
           fetch("/api/profile"),

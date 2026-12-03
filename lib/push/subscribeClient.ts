@@ -27,7 +27,10 @@ export async function syncPushSubscription(): Promise<boolean> {
   if (Notification.permission !== "granted") return false;
 
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
-  if (!publicKey) return false;
+  if (!publicKey) {
+    console.warn("[push] Missing NEXT_PUBLIC_VAPID_PUBLIC_KEY");
+    return false;
+  }
 
   try {
     const registration = await navigator.serviceWorker.register("/sw.js");
@@ -65,6 +68,7 @@ export async function syncPushSubscription(): Promise<boolean> {
 
     const json = subscription.toJSON();
     if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+      console.warn("[push] Incomplete subscription keys");
       return false;
     }
 
@@ -80,8 +84,12 @@ export async function syncPushSubscription(): Promise<boolean> {
       }),
     });
 
+    if (!res.ok) {
+      console.warn("[push] /api/push/subscribe failed:", res.status, await res.text().catch(() => ""));
+    }
     return res.ok;
-  } catch {
+  } catch (err) {
+    console.warn("[push] Subscription error:", err);
     return false;
   }
 }
