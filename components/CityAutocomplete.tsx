@@ -37,8 +37,6 @@ type CompactCity =
 
 type IndexedCity = CityOption & { normName: string; normAscii: string };
 
-const shardCache = new Map<string, Promise<IndexedCity[]>>();
-
 function normalizeText(s: string): string {
   return s
     .normalize("NFD")
@@ -97,15 +95,16 @@ function findCountryCode(query: string): { exact: string | null; prefix: string 
   return { exact: null, prefix: null };
 }
 
-function fetchShard(url: string): Promise<IndexedCity[]> {
-  const cached = shardCache.get(url);
-  if (cached) return cached;
-
-  const promise = fetch(url)
-    .then(async (res) => {
-      if (!res.ok) return [] as IndexedCity[];
-      const rows = (await res.json()) as CompactCity[];
-      return rows.map((r) => ({
+async function fetchShard(url: string): Promise<{ ok: boolean; rows: IndexedCity[] }> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      return { ok: res.status === 404, rows: [] };
+    }
+    const rows = (await res.json()) as CompactCity[];
+    return {
+      ok: true,
+      rows: rows.map((r) => ({
         geoname_id: r[0],
         name: r[1],
         country_code: r[2],
@@ -114,15 +113,16 @@ function fetchShard(url: string): Promise<IndexedCity[]> {
         lng: r[5],
         normName: normalizeText(r[1]),
         normAscii: normalizeText(r[6] ?? r[1]),
-      }));
-    })
-    .catch(() => [] as IndexedCity[]);
-
-  shardCache.set(url, promise);
-  return promise;
+      })),
+    };
+  } catch {
+    return { ok: false, rows: [] };
+  }
 }
 
-async function searchStaticCities(rawQuery: string): Promise<CityOption[]> {
+async function searchStaticCities(
+  rawQuery: string
+): Promise<{ ok: boolean; cities: CityOption[] }> {
   const parts = rawQuery.split(",").map((p) => p.trim()).filter(Boolean);
   const cityRaw = parts[0] ?? rawQuery;
   const cityNorm = normalizeText(cityRaw);
@@ -143,32 +143,38 @@ async function searchStaticCities(rawQuery: string): Promise<CityOption[]> {
     }
   };
 
+  let allOk = true;
+
   if (prefixKey.length === 2) {
-    const bucket = await fetchShard(`/cities/p/${prefixKey}.json`);
-    const matched = bucket.filter((c) => {
+    const res = await fetchShard(`/cities/p/${prefixKey}.json`);
+    if (!res.ok) allOk = false;
+    const matched = res.rows.filter((c) => {
       if (countryPart && c.country_code !== countryPart) return false;
       return c.normName.startsWith(cityNorm) || c.normAscii.startsWith(cityNorm);
     });
     addRows(matched);
 
     if (results.length === 0 && cityNorm.length >= 3) {
-      const sub = bucket.filter((c) => {
+      const sub = res.rows.filter((c) => {
         if (countryPart && c.country_code !== countryPart) return false;
         return c.normName.includes(cityNorm) || c.normAscii.includes(cityNorm);
       });
       addRows(sub);
     }
+  } else {
+    allOk = false;
   }
 
   const countryToFetch = !countryPart
     ? exactCountry ?? (results.length === 0 ? prefixCountry : null)
     : null;
   if (countryToFetch && results.length < 10) {
-    const cRows = await fetchShard(`/cities/c/${countryToFetch}.json`);
-    addRows(cRows);
+    const cRes = await fetchShard(`/cities/c/${countryToFetch}.json`);
+    if (!cRes.ok) allOk = false;
+    addRows(cRes.rows);
   }
 
-  return results.slice(0, 10);
+  return { ok: allOk, cities: results.slice(0, 10) };
 }
 
 export function CityAutocomplete({
@@ -212,10 +218,13 @@ export function CityAutocomplete({
       return;
     }
 
+    let cancelled = false;
+
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        let cities = await searchStaticCities(trimmed);
+        const staticRes = await searchStaticCities(trimmed);
+        let cities = staticRes.cities;
         if (cities.length === 0) {
           const res = await fetch(`/api/cities?q=${encodeURIComponent(trimmed)}`);
           if (res.ok) {
@@ -223,16 +232,21 @@ export function CityAutocomplete({
             cities = data.cities ?? [];
           }
         }
-        setResults(cities);
-        setOpen(true);
+        if (!cancelled) {
+          setResults(cities);
+          setOpen(true);
+        }
       } catch {
-        setResults([]);
+        if (!cancelled) setResults([]);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }, 120);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      cancelled = true;
+    };
   }, [query, value]);
 
   return (
@@ -256,6 +270,28 @@ export function CityAutocomplete({
           <Loader2 className="absolute right-3.5 h-4 w-4 animate-spin text-[var(--text-muted)]" />
         )}
       </div>
+
+      {open && !loading && results.length === 0 && query.trim().length >= 2 && !value && (
+        <div className="absolute z-30 mt-1.5 w-full space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] p-3.5 text-xs shadow-2xl">
+          <p className="font-medium text-[var(--text-primary)]">
+            No matching city found for &ldquo;{query.trim()}&rdquo;
+          </p>
+          <p className="leading-relaxed text-[var(--text-secondary)]">
+            Try typing just your city or country name (e.g. <span className="text-[var(--text-primary)]">Ambato</span> or{" "}
+            <span className="text-[var(--text-primary)]">Ecuador</span>), or pick the nearest major city.
+          </p>
+          <a
+            href={`mailto:shlokshah412@gmail.com?subject=${encodeURIComponent(
+              `Missing city request: ${query.trim()}`
+            )}&body=${encodeURIComponent(
+              `Hi, please add this city/country to AudioTwin: ${query.trim()}`
+            )}`}
+            className="inline-flex items-center font-medium text-[#ddf279] hover:underline"
+          >
+            Still missing? Email developer to add it →
+          </a>
+        </div>
+      )}
 
       {open && results.length > 0 && (
         <ul className="absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[#1c221d] p-1.5 shadow-2xl">
