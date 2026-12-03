@@ -25,11 +25,11 @@ export function Navbar() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (!localStorage.getItem("audiotwin_broadcast_v1")) {
+    if (!localStorage.getItem("audiotwin_broadcast_v2")) {
       setShowBroadcast(true);
       const timer = setTimeout(() => {
         setShowBroadcast(false);
-        localStorage.setItem("audiotwin_broadcast_v1", "1");
+        localStorage.setItem("audiotwin_broadcast_v2", "1");
       }, 10000);
       return () => clearTimeout(timer);
     }
@@ -38,7 +38,7 @@ export function Navbar() {
   const dismissBroadcast = () => {
     setShowBroadcast(false);
     if (typeof window !== "undefined") {
-      localStorage.setItem("audiotwin_broadcast_v1", "1");
+      localStorage.setItem("audiotwin_broadcast_v2", "1");
     }
   };
   const [authState, setAuthState] = useState<{
@@ -302,7 +302,11 @@ export function Navbar() {
       {showBroadcast && (
         <div className="flex items-center justify-between gap-3 border-t border-[#76d7ea]/25 bg-[#101614] px-4 py-2 text-xs text-[#76d7ea] sm:px-6">
           <span className="mx-auto text-center">
-            <strong>Fixed:</strong> Usernames now allow spaces &amp; Google Cross-Device Sync is live.
+            <strong>Back online:</strong> Live Twin Radar matches are active again, check{" "}
+            <Link href="/connections" onClick={dismissBroadcast} className="underline">
+              Connections
+            </Link>{" "}
+            or Search!
           </span>
           <button
             type="button"
