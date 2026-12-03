@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Menu, X } from "lucide-react";
+import { ChevronLeft, Menu, X } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { createClient } from "@/lib/supabase/client";
 import { syncPushSubscription } from "@/lib/push/subscribeClient";
@@ -24,8 +24,14 @@ export function Navbar() {
   const [showBroadcast, setShowBroadcast] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && !localStorage.getItem("audiotwin_broadcast_v1")) {
+    if (typeof window === "undefined") return;
+    if (!localStorage.getItem("audiotwin_broadcast_v1")) {
       setShowBroadcast(true);
+      const timer = setTimeout(() => {
+        setShowBroadcast(false);
+        localStorage.setItem("audiotwin_broadcast_v1", "1");
+      }, 10000);
+      return () => clearTimeout(timer);
     }
   }, []);
 
@@ -164,16 +170,20 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[#0c0f0d]/85 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           {pathname !== "/" && (
-            <button
-              type="button"
-              onClick={handleBack}
-              aria-label="Go back"
-              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[#141815] text-[var(--text-secondary)] transition-colors hover:bg-[#1c221d] hover:text-[var(--text-primary)]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleBack}
+                aria-label="Go back"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-white/10 bg-[#141815] pl-2 pr-3 text-xs font-medium text-[var(--text-secondary)] transition-all hover:border-[#ddf279]/40 hover:bg-[#1c221d] hover:text-[#ddf279] active:scale-95"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Back</span>
+              </button>
+              <span className="h-4 w-px bg-white/10" aria-hidden="true" />
+            </>
           )}
 
           <Link

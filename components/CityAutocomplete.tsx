@@ -31,6 +31,146 @@ function formatCountry(code: string): string {
   }
 }
 
+type CompactCity =
+  | [number, string, string, string | null, number, number]
+  | [number, string, string, string | null, number, number, string];
+
+type IndexedCity = CityOption & { normName: string; normAscii: string };
+
+const shardCache = new Map<string, Promise<IndexedCity[]>>();
+
+function normalizeText(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+const COUNTRY_NAME_TO_CODE = (() => {
+  const map = new Map<string, string>([
+    ["usa", "US"],
+    ["u.s.", "US"],
+    ["u.s.a.", "US"],
+    ["uk", "GB"],
+    ["u.k.", "GB"],
+    ["england", "GB"],
+    ["uae", "AE"],
+    ["south korea", "KR"],
+    ["korea", "KR"],
+    ["russia", "RU"],
+    ["vietnam", "VN"],
+    ["iran", "IR"],
+    ["taiwan", "TW"],
+    ["venezuela", "VE"],
+    ["bolivia", "BO"],
+    ["tanzania", "TZ"],
+    ["czech republic", "CZ"],
+  ]);
+  if (regionNames) {
+    for (let a = 65; a <= 90; a++) {
+      for (let b = 65; b <= 90; b++) {
+        const code = String.fromCharCode(a, b);
+        try {
+          const name = regionNames.of(code);
+          if (name && name !== code && !name.toLowerCase().includes("unknown")) {
+            map.set(normalizeText(name), code);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+  return map;
+})();
+
+function findCountryCode(query: string): { exact: string | null; prefix: string | null } {
+  const lower = normalizeText(query);
+  const exact = COUNTRY_NAME_TO_CODE.get(lower) ?? null;
+  if (exact) return { exact, prefix: exact };
+  if (lower.length >= 4) {
+    for (const [name, code] of COUNTRY_NAME_TO_CODE) {
+      if (name.startsWith(lower)) return { exact: null, prefix: code };
+    }
+  }
+  return { exact: null, prefix: null };
+}
+
+function fetchShard(url: string): Promise<IndexedCity[]> {
+  const cached = shardCache.get(url);
+  if (cached) return cached;
+
+  const promise = fetch(url)
+    .then(async (res) => {
+      if (!res.ok) return [] as IndexedCity[];
+      const rows = (await res.json()) as CompactCity[];
+      return rows.map((r) => ({
+        geoname_id: r[0],
+        name: r[1],
+        country_code: r[2],
+        admin1: r[3],
+        lat: r[4],
+        lng: r[5],
+        normName: normalizeText(r[1]),
+        normAscii: normalizeText(r[6] ?? r[1]),
+      }));
+    })
+    .catch(() => [] as IndexedCity[]);
+
+  shardCache.set(url, promise);
+  return promise;
+}
+
+async function searchStaticCities(rawQuery: string): Promise<CityOption[]> {
+  const parts = rawQuery.split(",").map((p) => p.trim()).filter(Boolean);
+  const cityRaw = parts[0] ?? rawQuery;
+  const cityNorm = normalizeText(cityRaw);
+  const countryPart = parts[1] ? findCountryCode(parts[1]).prefix : null;
+
+  const prefixKey = cityNorm.replace(/[^a-z0-9]/g, "").slice(0, 2);
+  const { exact: exactCountry, prefix: prefixCountry } = findCountryCode(rawQuery);
+
+  const results: CityOption[] = [];
+  const seen = new Set<number>();
+  const addRows = (rows: IndexedCity[]) => {
+    for (const r of rows) {
+      if (!seen.has(r.geoname_id)) {
+        seen.add(r.geoname_id);
+        results.push(r);
+        if (results.length >= 10) break;
+      }
+    }
+  };
+
+  if (prefixKey.length === 2) {
+    const bucket = await fetchShard(`/cities/p/${prefixKey}.json`);
+    const matched = bucket.filter((c) => {
+      if (countryPart && c.country_code !== countryPart) return false;
+      return c.normName.startsWith(cityNorm) || c.normAscii.startsWith(cityNorm);
+    });
+    addRows(matched);
+
+    if (results.length === 0 && cityNorm.length >= 3) {
+      const sub = bucket.filter((c) => {
+        if (countryPart && c.country_code !== countryPart) return false;
+        return c.normName.includes(cityNorm) || c.normAscii.includes(cityNorm);
+      });
+      addRows(sub);
+    }
+  }
+
+  const countryToFetch = !countryPart
+    ? exactCountry ?? (results.length === 0 ? prefixCountry : null)
+    : null;
+  if (countryToFetch && results.length < 10) {
+    const cRows = await fetchShard(`/cities/c/${countryToFetch}.json`);
+    addRows(cRows);
+  }
+
+  return results.slice(0, 10);
+}
+
 export function CityAutocomplete({
   value,
   onChange,
@@ -75,18 +215,22 @@ export function CityAutocomplete({
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/cities?q=${encodeURIComponent(trimmed)}`);
-        if (res.ok) {
-          const data = (await res.json()) as { cities: CityOption[] };
-          setResults(data.cities ?? []);
-          setOpen(true);
+        let cities = await searchStaticCities(trimmed);
+        if (cities.length === 0) {
+          const res = await fetch(`/api/cities?q=${encodeURIComponent(trimmed)}`);
+          if (res.ok) {
+            const data = (await res.json()) as { cities: CityOption[] };
+            cities = data.cities ?? [];
+          }
         }
+        setResults(cities);
+        setOpen(true);
       } catch {
         setResults([]);
       } finally {
         setLoading(false);
       }
-    }, 220);
+    }, 120);
 
     return () => clearTimeout(timer);
   }, [query, value]);
