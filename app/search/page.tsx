@@ -11,7 +11,9 @@ import { requestAndSubscribePush } from "@/lib/push/subscribeClient";
 export default function SearchPage() {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorHint, setErrorHint] = useState<string | null>(null);
   const [errorLink, setErrorLink] = useState<{ href: string; label: string } | null>(null);
+  const validationTriesRef = useRef(0);
   const [results, setResults] = useState<ScoredMatch[] | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
@@ -25,6 +27,7 @@ export default function SearchPage() {
     extra?: { looseMode?: boolean }
   ) => {
     setError(null);
+    setErrorHint(null);
     setErrorLink(null);
     setSavedNotice(null);
     setSearching(true);
@@ -72,7 +75,16 @@ export default function SearchPage() {
         } else {
           setErrorLink(null);
           setError(msg);
-          notifyErrorCount(msg);
+          if (res.status >= 500) {
+            notifyErrorCount(msg);
+          } else {
+            validationTriesRef.current += 1;
+            if (validationTriesRef.current >= 2) {
+              setErrorHint(
+                "Tip: Tap a city from the dropdown (or pick their Spotify join month & year), plus fill at least 2 more fields from their card—or upload their screenshot above to auto-fill."
+              );
+            }
+          }
         }
         return;
       }
@@ -148,6 +160,7 @@ export default function SearchPage() {
         submitLabel="Search for my twin"
         isSubmitting={searching}
         error={error}
+        errorHint={errorHint}
         errorLink={errorLink}
       />
 

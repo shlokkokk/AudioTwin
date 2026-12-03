@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CONTACT_TYPES } from "@/lib/config";
 import { TwinCardForm, type TwinCardValues } from "@/components/TwinCardForm";
@@ -19,7 +19,9 @@ export default function OnboardingPage() {
   const [formKey, setFormKey] = useState("new");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorHint, setErrorHint] = useState<string | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
+  const validationTriesRef = useRef(0);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -61,16 +63,23 @@ export default function OnboardingPage() {
 
   const handleSubmit = async (values: TwinCardValues) => {
     setError(null);
+    setErrorHint(null);
     if (!values.city) {
-      const msg = "Please select your city from the autocomplete dropdown.";
-      setError(msg);
-      notifyErrorCount(msg);
+      validationTriesRef.current += 1;
+      setError("Please select your city from the autocomplete dropdown.");
+      if (validationTriesRef.current >= 2) {
+        setErrorHint(
+          "Type your city (or country), wait a moment for the dropdown list, and tap a suggestion—typing without tapping won't select it."
+        );
+      }
       return;
     }
     if (!ageConfirmed) {
-      const msg = "You must confirm you are 18 or older.";
-      setError(msg);
-      notifyErrorCount(msg);
+      validationTriesRef.current += 1;
+      setError("You must confirm you are 18 or older.");
+      if (validationTriesRef.current >= 2) {
+        setErrorHint("Tick the 18+ confirmation checkbox just above the Save button.");
+      }
       return;
     }
 
@@ -112,7 +121,16 @@ export default function OnboardingPage() {
           setNeedsLogin(false);
           const msg = data.error || "Could not save profile";
           setError(msg);
-          notifyErrorCount(msg);
+          if (res.status >= 500) {
+            notifyErrorCount(msg);
+          } else {
+            validationTriesRef.current += 1;
+            if (validationTriesRef.current >= 2) {
+              setErrorHint(
+                "Double-check that your city is selected from the dropdown, your username is 3–20 characters, and age + star sign are filled in."
+              );
+            }
+          }
         }
         return;
       }
@@ -153,6 +171,7 @@ export default function OnboardingPage() {
         submitLabel={formKey === "new" ? "Save my card & start searching" : "Update my card"}
         isSubmitting={submitting}
         error={error}
+        errorHint={errorHint}
         errorLink={needsLogin ? { href: "/login", label: "Tap here to log in →" } : null}
       >
         <div className="space-y-5 rounded-3xl border border-[var(--border-subtle)] bg-[#141815] p-5 sm:p-6">

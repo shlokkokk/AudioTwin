@@ -26,6 +26,7 @@ interface TwinCardFormProps {
   submitLabel: string;
   isSubmitting?: boolean;
   error?: string | null;
+  errorHint?: string | null;
   errorLink?: { href: string; label: string } | null;
   children?: React.ReactNode;
 }
@@ -57,6 +58,7 @@ export function TwinCardForm({
   submitLabel,
   isSubmitting = false,
   error,
+  errorHint,
   errorLink,
   children,
 }: TwinCardFormProps) {
@@ -759,9 +761,12 @@ export function TwinCardForm({
             </span>
           </Link>
         ) : (
-          <p className="rounded-xl border border-[#f27d52]/40 bg-[#f27d52]/10 px-4 py-3 text-sm text-[#f27d52]">
-            {error}
-          </p>
+          <div className="space-y-1.5 rounded-xl border border-[#f27d52]/40 bg-[#f27d52]/10 px-4 py-3 text-sm text-[#f27d52]">
+            <p>{error}</p>
+            {errorHint && (
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{errorHint}</p>
+            )}
+          </div>
         ))}
 
       <button
