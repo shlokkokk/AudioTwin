@@ -18,8 +18,21 @@ interface ConnectionItem {
   createdAt: string;
 }
 
+interface TasteTwinItem {
+  id: string;
+  username: string;
+  score: number;
+  label: "Taste Twin";
+  sharedArtists: number;
+  sameGenre: boolean;
+  sameCountry: boolean;
+}
+
 export default function ConnectionsPage() {
   const [items, setItems] = useState<ConnectionItem[]>([]);
+  const [tasteTwins, setTasteTwins] = useState<TasteTwinItem[]>([]);
+  const [sentTasteIds, setSentTasteIds] = useState<Record<string, boolean>>({});
+  const [sendingTasteId, setSendingTasteId] = useState<string | null>(null);
   const [radarCount, setRadarCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -49,9 +62,10 @@ export default function ConnectionsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [res, notifRes] = await Promise.all([
+      const [res, notifRes, tasteRes] = await Promise.all([
         fetch("/api/connect"),
         fetch("/api/notifications?radar=1"),
+        fetch("/api/taste-twins"),
       ]);
       const data = (await res.json()) as { connections?: ConnectionItem[]; error?: string };
       if (!res.ok) {
@@ -74,6 +88,10 @@ export default function ConnectionsPage() {
       if (notifRes.ok) {
         const n = (await notifRes.json()) as { radarMatchesCount?: number };
         setRadarCount(n.radarMatchesCount ?? 0);
+      }
+      if (tasteRes.ok) {
+        const t = (await tasteRes.json()) as { twins?: TasteTwinItem[] };
+        setTasteTwins(t.twins ?? []);
       }
     } catch {
       setError("Network error loading connections");
@@ -98,6 +116,28 @@ export default function ConnectionsPage() {
       await load();
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const sendTasteRequest = async (twin: TasteTwinItem) => {
+    if (sendingTasteId || sentTasteIds[twin.id]) return;
+    setSendingTasteId(twin.id);
+    try {
+      const res = await fetch("/api/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetId: twin.id,
+          message: "Hey! Saw we share music taste on AudioTwin.",
+          sharedArtistsCount: twin.sharedArtists > 0 ? twin.sharedArtists : undefined,
+        }),
+      });
+      if (res.ok || res.status === 409) {
+        setSentTasteIds((prev) => ({ ...prev, [twin.id]: true }));
+        await load();
+      }
+    } finally {
+      setSendingTasteId(null);
     }
   };
 
@@ -312,6 +352,70 @@ export default function ConnectionsPage() {
               ))
             )}
           </section>
+
+          {/* Suggested Music Taste Twins (real users with overlapping artists/genre) */}
+          {tasteTwins.length > 0 && (
+            <section className="space-y-3 pt-2">
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-[#76d7ea]">
+                  Suggested Taste Twins ({tasteTwins.length})
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Real people on AudioTwin who share your top artists or genre (not your
+                  Spotify-assigned twin).
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {tasteTwins.map((twin) => {
+                  const isSent = Boolean(sentTasteIds[twin.id]);
+                  const isBusy = sendingTasteId === twin.id;
+                  return (
+                    <div
+                      key={twin.id}
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#76d7ea]/25 bg-[#141815] p-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate font-semibold text-[var(--text-primary)]">
+                            @{twin.username}
+                          </p>
+                          <span className="shrink-0 rounded-full bg-[#76d7ea]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#76d7ea]">
+                            Taste Twin
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                          {twin.sharedArtists > 0 && (
+                            <span className="rounded-full bg-[#1c221d] px-2.5 py-0.5 text-[#ddf279]">
+                              {twin.sharedArtists} shared artist
+                              {twin.sharedArtists === 1 ? "" : "s"}
+                            </span>
+                          )}
+                          {twin.sameGenre && (
+                            <span className="rounded-full bg-[#1c221d] px-2.5 py-0.5">
+                              Same top genre
+                            </span>
+                          )}
+                          {twin.sameCountry && (
+                            <span className="rounded-full bg-[#1c221d] px-2.5 py-0.5">
+                              Same country
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isBusy || isSent}
+                        onClick={() => sendTasteRequest(twin)}
+                        className="inline-flex min-h-[38px] w-full items-center justify-center rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d] transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
+                        {isSent ? "Request sent" : isBusy ? "Sending..." : "Say hi →"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

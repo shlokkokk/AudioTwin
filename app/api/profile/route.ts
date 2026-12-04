@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { dbQuery } from "@/lib/db/pool";
 import { profileSchema } from "@/lib/validators";
 import { APP_CONFIG } from "@/lib/config";
+import { notifyRadarMatchesForNewProfile } from "@/lib/push/notifyRadarMatches";
 
 export async function GET() {
   try {
@@ -169,6 +170,24 @@ export async function POST(request: Request) {
              updated_at = now()`,
         [profileId, input.contactType, input.contactValue]
       );
+    }
+
+    if (input.searchable) {
+      await notifyRadarMatchesForNewProfile(user.id, {
+        id: profileId,
+        username: input.username,
+        age: input.age,
+        zodiac: input.zodiac,
+        listenTime: input.listenTime ?? "",
+        joinYear: input.joinYear ?? 0,
+        joinMonth: input.joinMonth ?? 0,
+        cityId: city.geoname_id,
+        lat: city.lat,
+        lng: city.lng,
+        countryCode: city.country_code,
+        topGenre: input.topGenre ?? null,
+        topArtists: input.topArtists,
+      });
     }
 
     return NextResponse.json({ ok: true, profileId });
