@@ -408,7 +408,7 @@ export default function ConnectionsPage() {
                         onClick={() => sendTasteRequest(twin)}
                         className="inline-flex min-h-[38px] w-full items-center justify-center rounded-full bg-[#ddf279] px-4 text-xs font-semibold text-[#0c0f0d] transition-opacity hover:opacity-90 disabled:opacity-50"
                       >
-                        {isSent ? "Request sent" : isBusy ? "Sending..." : "Say hi →"}
+                        {isSent ? "Request sent" : isBusy ? "Sending..." : "Send request"}
                       </button>
                     </div>
                   );
