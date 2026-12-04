@@ -29,9 +29,9 @@ Every Spotify Wrapped Audio Twin story pairs you with someone across the world w
 - **Privacy First, Always**
   - **No public directory** — profiles are never browsable.
   - **Matched fields only** — search results never expose fields you didn't already know.
-  - **Mutual reveal** — Instagram, Discord, Telegram, X, or Email handles stay locked behind Row Level Security until both people accept.
-- **Twin Radar & Handshake Proof**
-  Not on the site yet? Save your search to Twin Radar and get alerted when someone matching your card joins. Include your shared artists count or gifted song when requesting to connect so your twin knows it's really you.
+  - **Mutual reveal** — Instagram, Discord, Telegram, X, or Email handles stay locked until both people accept.
+- **Twin Radar & Web Push Alerts**
+  Not on the site yet? Save your search to Twin Radar and get alerted (including background Web Push notifications) when someone matching your card joins or accepts.
 - **1-Tap Start + Google Sync**
   Jump in instantly on your device with zero forms, or link Google anytime to sync your card and connections across devices.
 
@@ -46,17 +46,10 @@ Every Spotify Wrapped Audio Twin story pairs you with someone across the world w
 
 ---
 
+## Architecture & Docs
+
+For the full technical breakdown (Aiven PostgreSQL + Supabase Auth split, static CDN city shards, Web Push pipeline, scaling history, and local setup), see **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
+
 ## Disclaimer
 
 AudioTwin is an independent community project for Spotify Wrapped users and is **not affiliated with, endorsed by, or connected to Spotify AB**. World city data is provided by [GeoNames](https://www.geonames.org/) (CC BY 4.0).
-
-<details>
-<summary>Running locally</summary>
-
-```bash
-cp .env.example .env.local   # Add your Supabase URL + keys
-npm install
-npm run dev
-```
-
-</details>
